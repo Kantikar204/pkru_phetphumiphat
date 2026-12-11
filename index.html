@@ -131,6 +131,22 @@ section.block.alt { background: #fff; }
 .sr-item b { display: block; font: 600 14px "Sarabun", sans-serif; color: var(--ink); line-height: 1.3; }
 .sr-item small { color: var(--ink-2); font-size: 12px; }
 @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+/* ฝนบนแผนที่ */
+.wx-tint { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: linear-gradient(180deg, rgba(40,62,88,.42), rgba(60,90,120,.18) 55%, rgba(80,110,140,.12)); }
+.wx-tint.on { opacity: 1; }
+.wx-cloud { position: absolute; inset: -20% -10% auto; height: 60%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1.5s;
+  background: radial-gradient(40% 50% at 20% 30%, rgba(70,85,105,.45), transparent 70%), radial-gradient(35% 45% at 65% 20%, rgba(60,75,95,.4), transparent 70%), radial-gradient(30% 40% at 90% 40%, rgba(80,95,115,.35), transparent 70%);
+  animation: cloudDrift 28s linear infinite alternate; }
+.wx-cloud.on { opacity: 1; }
+@keyframes cloudDrift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+#wxCanvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; width: 100%; height: 100%; }
+.wx-flash { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(235,245,255,.85); opacity: 0; }
+.wx-flash.go { animation: flash .7s ease-out; }
+@keyframes flash { 0% { opacity: 0; } 8% { opacity: .9; } 16% { opacity: .15; } 26% { opacity: .7; } 100% { opacity: 0; } }
+.wx-badge { position: absolute; right: 56px; top: 64px; z-index: 3; display: none; align-items: center; gap: 6px; background: rgba(20,45,72,.88); color: #fff; border-radius: 999px; padding: 6px 12px; font: 600 13px "Prompt", sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.2); animation: popIn .3s var(--ease); }
+.wx-badge.on { display: flex; }
+.wx-badge small { font: 12px "Sarabun", sans-serif; color: #bfe6f5; }
+@media (max-width: 640px) { .wx-badge { top: auto; bottom: 56px; right: 12px; } }
 /* ป้ายเลขอาคาร */
 .blabel { display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,.96); border-radius: 999px; padding: 3px; gap: 0; font: 600 12px "Sarabun", sans-serif; color: #17324a; box-shadow: 0 2px 8px rgba(6,43,71,.22); cursor: pointer; white-space: nowrap; transform-origin: 50% 100%; animation: labIn .5s var(--ease) both; transition: transform .2s var(--ease), box-shadow .2s, background .2s; }
 .blabel .dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 10px "Prompt", sans-serif; }
@@ -379,11 +395,14 @@ footer .disc { margin-top: 18px; font-size: 13px; opacity: .8; }
           <button class="mapbtn" id="btnPhuket" type="button">🗺️ ทั้งภูเก็ต</button>
           <button class="mapbtn" id="btnSat" type="button">🛰️ ภาพดาวเทียม</button>
           <button class="mapbtn" id="btnFull" type="button">⛶ เต็มจอ</button>
+          <button class="mapbtn" id="btnRainDemo" type="button" title="ดูตัวอย่างเอฟเฟกต์ตอนฝนตก">🌧️ ลองดูตอนฝนตก</button>
         </div>
         <div class="mapsearch"><input id="bldSearch" type="search" placeholder="ค้นหาอาคาร เช่น 20 หรือ เพชรภูมิภัฏ" autocomplete="off" aria-label="ค้นหาอาคาร"><div class="sr-list" id="bldList" role="listbox"></div></div>
         <div class="maplegend" id="mapLegend"></div>
         <aside class="bpanel" id="bPanel" aria-live="polite"></aside>
         <div class="btip" id="bTip"></div>
+        <div class="wx-tint" id="wxTint"></div><div class="wx-cloud" id="wxCloud"></div><canvas id="wxCanvas" aria-hidden="true"></canvas><div class="wx-flash" id="wxFlash"></div>
+        <div class="wx-badge" id="wxBadge" role="status"></div>
         <div class="map-fallback" id="mapFallback">โหลดแผนที่ไม่ได้ ลองตรวจการเชื่อมต่ออินเทอร์เน็ต</div>
       </div>
       <div class="card values">
@@ -1066,6 +1085,86 @@ function plantTrees() {
   map.getSource('trees').setData({ type: 'FeatureCollection', features: feats });
 }
 
+
+/* ===================== เอฟเฟกต์ฝนบนแผนที่ =====================
+   ฝนตกจริง: สถานีวัดฝนได้ใน 30 นาทีที่ผ่านมา หรือพยากรณ์ชั่วโมงนี้เป็นฝน/พายุ
+   ระดับ: 1 ปรอย, 2 ปานกลาง, 3 หนัก, 4 พายุฝนฟ้าคะนอง */
+const WX = { level: 0, src: '', demo: 0, drops: [], splashes: [], raf: 0, visible: true, nextBolt: 0 };
+function rainLevelFromCode(c) {
+  if (c >= 95) return 4; if ([65, 67, 82].includes(c)) return 3; if ([63, 81, 66].includes(c)) return 2;
+  if ((c >= 51 && c <= 57) || c === 61 || c === 80) return 1; return 0;
+}
+function updateWeatherFX() {
+  let level = 0, src = '';
+  try {
+    const s = stationNow();
+    if (!station.demo && s.rain30 > 0) { level = s.rain30 >= 3 ? 3 : s.rain30 >= 0.9 ? 2 : 1; src = `สถานีวัดได้ ${fmt(s.rain30, 1)} มม. ใน 30 นาที`; }
+  } catch (e) {}
+  if (!level && typeof fc !== 'undefined' && fc && !fcDemo) {
+    const h = fc.hourly, now = Date.now(); let i = h.time.findIndex(t => t > now) - 1; if (i < 0) i = 0;
+    const lv = rainLevelFromCode(h.code[i]);
+    if (lv) { level = lv; src = 'จากพยากรณ์ชั่วโมงนี้'; }
+  }
+  if (WX.demo) { level = WX.demo; src = 'ตัวอย่าง (จำลอง)'; }
+  setRain(level, src);
+}
+function setRain(level, src) {
+  const names = ['', 'ฝนตกปรอยๆ', 'ฝนตก', 'ฝนตกหนัก', 'พายุฝนฟ้าคะนอง'], icons = ['', '🌦️', '🌧️', '🌧️', '⛈️'];
+  WX.level = level; WX.src = src;
+  $('wxTint').classList.toggle('on', level > 0); $('wxTint').style.opacity = level ? (0.45 + level * 0.14) : 0;
+  $('wxCloud').classList.toggle('on', level > 0);
+  const b = $('wxBadge'); b.classList.toggle('on', level > 0);
+  if (level) b.innerHTML = `${icons[level]} ${names[level]} <small>· ${escapeHTML(src)}</small>`;
+  if (level && !WX.raf) WX.raf = requestAnimationFrame(rainLoop);
+}
+function rainLoop(ts) {
+  const cv = $('wxCanvas'), ctx = cv.getContext('2d');
+  const dpr = Math.min(1.5, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const L = WX.level;
+  if (!L && !WX.drops.length) { WX.raf = 0; return; }
+  if (!WX.visible) { WX.raf = requestAnimationFrame(rainLoop); return; }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const target = L ? Math.round(w * h / 10000 * [0, 6, 14, 26, 34][L]) : 0;
+  const wind = [0, 0.12, 0.2, 0.3, 0.42][L] || 0.2, speed = [0, 9, 13, 17, 20][L] || 12;
+  while (WX.drops.length < target) WX.drops.push({ x: Math.random() * (w + 200) - 100, y: Math.random() * -h, z: 0.4 + Math.random() * 0.8 });
+  if (WX.drops.length > target) WX.drops.length = Math.max(target, WX.drops.length - 8);
+  ctx.lineCap = 'round';
+  for (const d of WX.drops) {
+    const v = speed * d.z * (reduce ? 0.15 : 1), len = 10 + 16 * d.z;
+    d.y += v; d.x += v * wind;
+    ctx.strokeStyle = `rgba(215,235,255,${0.25 + 0.45 * d.z})`; ctx.lineWidth = 0.6 + d.z * 0.9;
+    ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - wind * len, d.y - len); ctx.stroke();
+    const ground = h * (0.35 + 0.65 * d.z);   // ใกล้-ไกล ตามมุมกล้องเอียง
+    if (d.y > ground) {
+      if (L && WX.splashes.length < 160) WX.splashes.push({ x: d.x, y: d.y, r: 0, a: 0.6 * d.z, z: d.z });
+      d.y = -20 - Math.random() * 120; d.x = Math.random() * (w + 200) - 100;
+    }
+  }
+  for (let i = WX.splashes.length - 1; i >= 0; i--) {
+    const s = WX.splashes[i]; s.r += 0.5 + s.z * 0.6; s.a -= 0.035;
+    if (s.a <= 0) { WX.splashes.splice(i, 1); continue; }
+    ctx.strokeStyle = `rgba(225,242,255,${s.a})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * 1.6, s.r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (L === 4 && !reduce && ts > WX.nextBolt) {
+    WX.nextBolt = ts + 4000 + Math.random() * 7000;
+    const f = $('wxFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  }
+  WX.raf = requestAnimationFrame(rainLoop);
+}
+(() => {
+  new IntersectionObserver(es => { WX.visible = es.some(e => e.isIntersecting); }).observe(document.querySelector('.mapcard'));
+  const btn = $('btnRainDemo'), seq = [0, 2, 3, 4];
+  btn.addEventListener('click', () => {
+    WX.demo = seq[(seq.indexOf(WX.demo) + 1) % seq.length];
+    btn.classList.toggle('on', WX.demo > 0);
+    btn.textContent = WX.demo ? ['', '', '🌧️ ฝนตก (ตัวอย่าง)', '🌧️ ฝนหนัก (ตัวอย่าง)', '⛈️ พายุ (ตัวอย่าง) · กดเพื่อปิด'][WX.demo] : '🌧️ ลองดูตอนฝนตก';
+    updateWeatherFX();
+  });
+})();
+
 /* ======================= ข้อมูลสถานี (ThingSpeak) ======================= */
 function toRows(feeds) {
   return feeds.map(f => ({
@@ -1127,6 +1226,7 @@ function renderStation() {
   $('v-press-trend').textContent = s.dP3 === null ? '' : `${s.dP3 >= 0 ? '▲' : '▼'} ${fmt(Math.abs(s.dP3), 1)} hPa ใน 3 ชม.`;
   $('v-lux-note').textContent = s.lux === null ? '' : s.lux > 50000 ? 'แดดจ้า' : s.lux > 10000 ? 'สว่าง / มีเมฆบ้าง' : s.lux > 500 ? 'ครึ้ม' : 'กลางคืน / มืด';
   $('v-rain-note').textContent = s.rain30 > 0 ? 'ฝนกำลังตกที่อาคาร 20' : 'ไม่มีฝนใน 30 นาทีที่ผ่านมา';
+  try { updateWeatherFX(); } catch (e) {}
 
   const dot = $('sdot'); dot.className = 'sdot';
   if (station.demo) { $('stext').textContent = 'ข้อมูลตัวอย่าง'; $('updated').textContent = ''; }
@@ -1192,6 +1292,7 @@ async function loadForecast() {
     $('bannerForecast').classList.add('show');
   }
   renderForecast();
+  try { updateWeatherFX(); } catch (e) {}
 }
 function nextHours(n) {
   const h = fc.hourly, now = Date.now() - H, out = [];
