@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PKRU Phetphumiphat · พยากรณ์อากาศรอบอาคาร 20 เพชรภูมิภัฏ</title>
+<meta name="description" content="พยากรณ์และตรวจวัดสภาพอากาศแบบเรียลไทม์ รอบอาคาร 20 เพชรภูมิภัฏ มหาวิทยาลัยราชภัฏภูเก็ต">
+<meta name="theme-color" content="#0b4a6f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" onerror="window.__mlUnpkgFail=true"></script>
+<style>
+:root {
+  /* โทนฟ้า: จากฟ้าอ่อน -> ฟ้าทะเลสาบ -> น้ำทะเล -> ทะเลลึก */
+  --sky-900: #062b47;   /* ทะเลลึก */
+  --sky-800: #0b4a6f;   /* น้ำทะเลเข้ม */
+  --sky-700: #0e6e9e;   /* น้ำทะเล */
+  --sky-600: #138fc2;   /* ฟ้ามหาสมุทร */
+  --sky-500: #22a9d8;   /* ฟ้าน้ำทะเลใส */
+  --sky-400: #4fc3e6;   /* ฟ้าลากูน */
+  --sky-300: #8fd8f0;   /* ฟ้าอ่อน */
+  --sky-100: #ddf3fb;
+  --sky-50:  #f1fafd;
+  --foam:    #b9f0ff;
+  --hero-a:  #C3EEFA;   /* ฟ้าอ่อน (สีหลักของเว็บ) */
+  --hero-b:  #DAFAFA;   /* ฟ้าเขียวอ่อน (ไล่ไปหา) */
+  --grad-bright: linear-gradient(135deg, #a6e6fa 0%, #C3EEFA 35%, #DAFAFA 70%, #c6f6ec 100%);
+  --title-grad:  linear-gradient(100deg, #0a4f8f 0%, #0b72b5 45%, #11897a 100%);   /* ทะเลลึก -> น้ำทะเล -> เขียวน้ำทะเล */
+  --accent-grad: linear-gradient(100deg, #0b72b5 0%, #0e8a9e 50%, #14876a 100%);
+  --title:   #0a5fa8;
+  --sun:     #4fc3e6;
+  --rain:    #138fc2;
+  --good:    #0f8a3c;
+  --warn:    #c26a00;
+  --bad:     #d03b3b;
+  --ink:     #0b2236;
+  --ink-2:   #4a6377;
+  --line:    #d3e9f2;
+  --card:    #ffffff;
+  --bg:      #f3fcfd;
+  --radius:  16px;
+  --shadow:  0 4px 18px rgba(6, 43, 71, .07);
+  --shadow-lg: 0 14px 34px rgba(6, 43, 71, .14);
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Sarabun", "Noto Sans Thai", system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
+h1, h2, h3, .brand, .btn, .num { font-family: "Prompt", "Sarabun", sans-serif; }
+a { color: var(--sky-700); }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------- Nav ---------- */
+nav.top { position: sticky; top: 0; z-index: 1000; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+nav.top .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; color: #0a4f8f; text-decoration: none; white-space: nowrap; }
+.brand .logo { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #40c4f5, #0b72b5 60%, #11a3a8); display: grid; place-items: center; color: #fff; font-size: 16px; }
+.navlinks { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.navlinks::-webkit-scrollbar { display: none; }
+.navlinks a { text-decoration: none; color: var(--ink-2); padding: 6px 10px; border-radius: 8px; font-size: 15px; white-space: nowrap; }
+.navlinks a:hover { background: var(--sky-100); color: var(--sky-800); }
+.btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 20px; font-weight: 600; font-size: 15px; text-decoration: none; border: 0; cursor: pointer; white-space: nowrap; }
+.btn.primary { background: linear-gradient(120deg, #0b72b5, #0e8ab8 55%, #11a3a8); color: #fff; }
+.btn.primary:hover { background: linear-gradient(120deg, #0a5fa8, #0b7fb3 55%, #0e8a9e); }
+.btn.ghost { background: rgba(255,255,255,.55); color: var(--sky-800); border: 1px solid rgba(14,110,158,.25); }
+.btn.ghost:hover { background: #fff; }
+.btn.line { background: #06c755; color: #fff; }
+.btn.small { padding: 7px 14px; font-size: 14px; }
+@media (max-width: 760px) { .navlinks { display: none; } nav.top .btn.small { margin-left: auto; } }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; overflow: hidden; color: var(--sky-900); background: var(--grad-bright); }
+.hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none; }
+.hero::before { width: 520px; height: 520px; left: -140px; top: -160px; background: radial-gradient(circle, rgba(64,196,245,.55), transparent 65%); animation: blob 14s ease-in-out infinite alternate; }
+.hero::after  { width: 560px; height: 560px; right: -160px; bottom: -220px; background: radial-gradient(circle, rgba(96,230,200,.50), transparent 65%); animation: blob 18s ease-in-out infinite alternate-reverse; }
+@keyframes blob { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.12); } }
+.hero .wrap { padding-top: 76px; padding-bottom: 120px; position: relative; z-index: 1; }
+.kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--sky-800); background: rgba(255,255,255,.65); border: 1px solid rgba(14,110,158,.18); padding: 6px 14px; border-radius: 999px; font-size: 14px; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fbf6f; box-shadow: 0 0 0 0 rgba(125,255,176,.7); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(125,255,176,.6); } 70% { box-shadow: 0 0 0 10px rgba(125,255,176,0); } 100% { box-shadow: 0 0 0 0 rgba(125,255,176,0); } }
+.hero h1 { font-size: clamp(32px, 6vw, 60px); line-height: 1.2; margin: 18px 0 10px; font-weight: 700; letter-spacing: -.5px; color: var(--title); background: var(--title-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .08em; }
+.hero h1 .accent { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.hero h1 .en { font-size: .6em; letter-spacing: .5px; }
+.hero p.lead { font-size: clamp(16px, 2.2vw, 20px); max-width: 680px; color: var(--ink-2); margin: 0 0 28px; }
+.hero .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-now { margin-top: 36px; display: inline-flex; flex-wrap: wrap; gap: 10px 28px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); border-radius: var(--radius); padding: 14px 22px; }
+.hero-now .item { display: flex; flex-direction: column; }
+.hero-now .label { font-size: 13px; opacity: .85; }
+.hero-now .num { font-size: 26px; font-weight: 600; line-height: 1.2; }
+.cloud { position: absolute; border-radius: 999px; background: rgba(255,255,255,.55); filter: blur(1px); }
+.cloud.c1 { width: 380px; height: 120px; right: -60px; top: 70px; }
+.cloud.c2 { width: 260px; height: 80px; right: 180px; top: 200px; }
+.cloud.c3 { width: 520px; height: 160px; left: -160px; bottom: -60px; }
+.wave { display: block; width: 100%; height: 48px; margin-top: -47px; position: relative; z-index: 2; }
+
+/* ---------- Sections ---------- */
+section.block { padding: 64px 0; }
+section.block.alt { background: #fff; }
+.sec-head { margin-bottom: 26px; }
+.sec-head .eyebrow { color: var(--sky-600); font-weight: 600; font-size: 14px; letter-spacing: .5px; }
+.sec-head h2 { font-size: clamp(24px, 3.4vw, 34px); margin: 4px 0 6px; line-height: 1.3; color: #0a4f8f; }
+.sec-head .eyebrow { display: inline-block; padding: 2px 12px; border-radius: 999px; background: linear-gradient(120deg, #C3EEFA, #DAFAFA); color: #0b72b5 !important; }
+.sec-head p { color: var(--ink-2); margin: 0; max-width: 760px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.banner { display: none; background: #fff6e3; color: #6b4300; border: 1px solid #f3d9a4; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 18px; }
+.banner.show { display: block; }
+
+/* ---------- Now: map + values ---------- */
+.now-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: stretch; }
+@media (max-width: 900px) { .now-grid { grid-template-columns: 1fr; } #map { min-height: 320px; } }
+#map { width: 100%; height: 100%; min-height: 440px; border-radius: var(--radius); overflow: hidden; z-index: 0; }
+.mapcard { padding: 0; overflow: hidden; position: relative; }
+.mapbtns { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 24px); }
+.mapbtn { border: 1px solid #aee3ef; background: rgba(255,255,255,.94); color: #0a4f8f; font: 600 13px "Prompt", sans-serif; padding: 7px 12px; border-radius: 999px; cursor: pointer; box-shadow: 0 2px 8px rgba(6,43,71,.12); transition: transform .2s var(--ease), background .2s; }
+.mapbtn:hover { transform: translateY(-2px); background: #fff; }
+.mapbtn.on { background: linear-gradient(120deg, #0b72b5, #11a3a8); color: #fff; border-color: transparent; }
+.maplegend { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: rgba(255,255,255,.94); border: 1px solid #aee3ef; border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--ink-2); line-height: 1.7; }
+.maplegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 640px) { .maplegend { display: none; } }
+.maplibregl-popup-content { border-radius: 12px; font-family: "Sarabun", sans-serif; box-shadow: var(--shadow-lg); }
+.map-fallback { display: none; position: absolute; inset: 0; place-items: center; text-align: center; color: var(--ink-2); padding: 24px; background: var(--sky-50); }
+.pin { width: 22px; height: 22px; border-radius: 50%; background: var(--sky-700); border: 4px solid #fff; box-shadow: 0 0 0 4px rgba(19,143,194,.35), 0 2px 8px rgba(0,0,0,.3); animation: pinpulse 2.4s infinite; }
+@keyframes pinpulse { 0%,100% { box-shadow: 0 0 0 4px rgba(19,143,194,.35), 0 2px 8px rgba(0,0,0,.3); } 50% { box-shadow: 0 0 0 12px rgba(19,143,194,.12), 0 2px 8px rgba(0,0,0,.3); } }
+.values { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.values .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.values .head h3 { margin: 0; font-size: 18px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); background: var(--sky-50); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; background: #9aa7b8; }
+.sdot.ok { background: var(--good); } .sdot.late { background: var(--warn); } .sdot.off { background: var(--bad); }
+.vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v { background: var(--sky-50); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.v .label { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.v .num { font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.v .unit { font-size: 14px; color: var(--ink-2); font-family: "Sarabun"; font-weight: 400; margin-left: 3px; }
+.v .note { font-size: 12px; color: var(--ink-2); }
+.v.wide { grid-column: span 2; }
+.updated { font-size: 13px; color: var(--ink-2); }
+
+/* ---------- Forecast ---------- */
+.fc-top { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+@media (max-width: 900px) { .fc-top { grid-template-columns: 1fr; } }
+.ml-card { padding: 22px; background: var(--grad-bright); color: var(--sky-900); border: 1px solid #aee3ef; }
+.ml-card .label { color: var(--ink-2); font-size: 14px; }
+.ml-card .big { font-family: "Prompt"; font-size: 54px; font-weight: 700; line-height: 1.1; margin: 6px 0; color: #0a5fa8; }
+.ml-card .note { font-size: 14px; color: var(--ink-2); }
+.today-card { padding: 22px; display: flex; gap: 18px; align-items: center; }
+.today-card .icon { font-size: 64px; line-height: 1; }
+.today-card h3 { margin: 0; font-size: 20px; }
+.today-card .meta { color: var(--ink-2); font-size: 14px; }
+.hours { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; }
+.hour { flex: 0 0 92px; scroll-snap-align: start; text-align: center; padding: 12px 6px; }
+.hour.now { border-color: var(--sky-500); box-shadow: 0 0 0 2px var(--sky-300); }
+.hour .t { font-size: 13px; color: var(--ink-2); }
+.hour .ic { font-size: 28px; margin: 4px 0; }
+.hour .temp { font-family: "Prompt"; font-weight: 600; font-size: 18px; }
+.hour .pp { font-size: 13px; color: var(--rain); font-weight: 600; }
+.hour .bar { height: 4px; border-radius: 2px; background: var(--sky-100); margin: 6px 8px 0; overflow: hidden; }
+.hour .bar span { display: block; height: 100%; background: var(--rain); }
+.days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+@media (max-width: 640px) { .days { grid-template-columns: 1fr; } }
+.day { padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+.day .ic { font-size: 34px; }
+.day .name { font-weight: 600; }
+.day .meta { font-size: 13px; color: var(--ink-2); }
+.tips-title { margin: 30px 0 12px; font-size: 20px; }
+.tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.tip { padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; border-left: 5px solid var(--sky-500); }
+.tip.rain { border-left-color: var(--sky-700); } .tip.sun { border-left-color: var(--sky-400); } .tip.hot { border-left-color: var(--sky-900); } .tip.ok { border-left-color: var(--sky-500); }
+.tip .ic { font-size: 30px; line-height: 1; }
+.tip .msg { font-weight: 600; font-size: 16px; }
+.tip .src { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.credit { font-size: 13px; color: var(--ink-2); margin-top: 14px; }
+
+/* ---------- LINE alerts ---------- */
+.line-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .line-grid { grid-template-columns: 1fr; } }
+.alerts { padding: 22px; }
+.alerts ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.alerts li { display: flex; gap: 12px; align-items: flex-start; }
+.alerts li .ic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--sky-50); font-size: 20px; }
+.alerts li b { display: block; }
+.alerts li span { color: var(--ink-2); font-size: 14px; }
+.line-card { padding: 26px; text-align: center; background: linear-gradient(160deg, var(--hero-b), #ffffff 65%); }
+.line-card .qr { width: 160px; height: 160px; margin: 14px auto; border-radius: 12px; border: 2px dashed #9ad9b4; display: grid; place-items: center; color: #3c8a5c; font-size: 14px; background: #fff; overflow: hidden; }
+.line-card .qr img { width: 100%; height: 100%; object-fit: contain; }
+.line-card .hint { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+
+/* ---------- About ---------- */
+.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .about-grid { grid-template-columns: 1fr; } }
+.about-grid .card { padding: 22px; }
+.about-grid h3 { margin: 0 0 10px; font-size: 19px; color: var(--sky-800); }
+.about-grid ol, .about-grid ul { margin: 0; padding-left: 22px; }
+.about-grid li { margin-bottom: 6px; }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 22px 0 6px; }
+.flow .step { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); }
+.flow .arrow { color: var(--sky-500); font-weight: 700; }
+.equip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 20px; }
+.eq { padding: 18px; }
+.eq .ic { width: 46px; height: 46px; border-radius: 12px; background: var(--sky-100); display: grid; place-items: center; font-size: 22px; margin-bottom: 10px; }
+.eq h4 { margin: 0; font-family: "Prompt"; font-size: 16px; }
+.eq .sub { font-size: 13px; color: var(--sky-700); font-weight: 600; }
+.eq p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
+
+/* ---------- Team ---------- */
+.team-advisor { display: flex; justify-content: center; margin-bottom: 16px; }
+.team-advisor .person { width: 100%; max-width: 380px; }
+.team { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 780px; margin: 0 auto; }
+@media (max-width: 640px) { .team { grid-template-columns: 1fr; } }
+.team-line { width: 2px; height: 22px; margin: -8px auto 8px; background: linear-gradient(var(--sky-300), transparent); }
+.person { padding: 24px; text-align: center; }
+.person .avatar { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 12px; display: grid; place-items: center; font-family: "Prompt"; font-size: 30px; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--sky-400), var(--sky-700)); }
+.person.advisor .avatar { width: 96px; height: 96px; font-size: 34px; background: linear-gradient(135deg, var(--sky-700), var(--sky-900)); box-shadow: 0 0 0 5px var(--sky-100); }
+.person .role { font-size: 13px; color: var(--sky-700); font-weight: 600; }
+.person h4 { margin: 6px 0 2px; font-family: "Prompt"; font-size: 17px; }
+.person .dept { font-size: 14px; color: var(--ink-2); }
+.apply { margin-top: 30px; padding: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; background: var(--grad-bright); color: var(--sky-900); border: 1px solid #aee3ef; }
+.apply h3 { margin: 0; font-size: 22px; background: var(--title-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.apply p { margin: 4px 0 0; color: var(--ink-2); }
+.apply .btn { background: linear-gradient(120deg, #0b72b5, #11a3a8); color: #fff; }
+
+footer { background: var(--sky-900); color: #bfe3f2; padding: 36px 0; font-size: 14px; }
+footer a { color: #fff; }
+footer .fgrid { display: flex; flex-wrap: wrap; gap: 16px 40px; justify-content: space-between; }
+/* ================= ลูกเล่น / อนิเมชัน ================= */
+.progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 1100; background: linear-gradient(90deg, #40c4f5, #0b72b5, #11a3a8); transition: width .1s linear; }
+nav.top { transition: box-shadow .3s var(--ease), background .3s; }
+nav.top.scrolled { box-shadow: 0 6px 20px rgba(6,43,71,.10); }
+.navlinks a { position: relative; transition: color .2s, background .2s; }
+.navlinks a::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; border-radius: 2px; background: var(--sky-600); transform: scaleX(0); transition: transform .3s var(--ease); }
+.navlinks a.active { color: var(--sky-800); }
+.navlinks a.active::after, .navlinks a:hover::after { transform: scaleX(1); }
+.btn { position: relative; overflow: hidden; transition: transform .2s var(--ease), box-shadow .25s var(--ease), background .2s; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(6,43,71,.22); }
+.btn:active { transform: translateY(0) scale(.97); }
+.ripple { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,.45); animation: ripple .6s var(--ease); pointer-events: none; }
+.btn.ghost .ripple { background: rgba(19,143,194,.25); }
+@keyframes ripple { to { transform: scale(4); opacity: 0; } }
+.card { transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s; }
+.eq:hover, .person:hover, .tip:hover, .day:hover, .hour:hover, .v:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--sky-300); }
+.v { transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s; }
+.eq:hover .ic { transform: rotate(-8deg) scale(1.1); }
+.eq .ic { transition: transform .35s var(--ease); }
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
+.reveal.in { opacity: 1; transform: none; }
+.hero .wrap > * { animation: rise .9s var(--ease) both; }
+.hero .wrap > *:nth-child(2) { animation-delay: .12s; } .hero .wrap > *:nth-child(3) { animation-delay: .24s; } .hero .wrap > *:nth-child(4) { animation-delay: .36s; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+.cloud { animation: drift 26s ease-in-out infinite alternate; }
+.cloud.c2 { animation-duration: 18s; } .cloud.c3 { animation-duration: 34s; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-70px); } }
+.seas { position: absolute; left: 0; right: 0; bottom: -2px; height: 90px; overflow: hidden; z-index: 1; pointer-events: none; }
+.seas svg { position: absolute; bottom: 0; width: 200%; height: 100%; }
+.seas .s1 { animation: sea 16s linear infinite; opacity: .5; }
+.seas .s2 { animation: sea 11s linear infinite reverse; opacity: .8; }
+.seas .s3 { animation: sea 22s linear infinite; }
+@keyframes sea { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.bump { animation: bump .6s var(--ease); }
+@keyframes bump { 0% { color: var(--sky-500); transform: scale(1.08); } 100% { color: inherit; transform: none; } }
+.num span, .v .num > span:first-child { display: inline-block; }
+.totop { position: fixed; right: 18px; bottom: 18px; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; z-index: 1050; color: #fff; font-size: 20px; background: linear-gradient(135deg, var(--sky-500), var(--sky-800)); box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(16px) scale(.9); pointer-events: none; transition: opacity .3s, transform .3s var(--ease); }
+.totop.show { opacity: 1; transform: none; pointer-events: auto; }
+.totop:hover { transform: translateY(-3px); }
+.hours { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+footer .disc { margin-top: 18px; font-size: 13px; opacity: .8; }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="logo">☁︎</span>PKRU Phetphumiphat</a>
+    <div class="navlinks">
+      <a href="#now">สภาพอากาศตอนนี้</a>
+      <a href="#forecast">พยากรณ์</a>
+      <a href="#alert">แจ้งเตือน LINE</a>
+      <a href="#about">เกี่ยวกับโครงงาน</a>
+      <a href="#team">ผู้จัดทำ</a>
+    </div>
+    <a class="btn primary small" href="https://www.pkru.ac.th/" target="_blank" rel="noopener">สมัครเรียน มรภ.ภูเก็ต</a>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div class="wrap">
+    <span class="kicker"><span class="live-dot"></span>สถานีตรวจวัดจริงบนดาดฟ้า · อัปเดตทุก 1 นาที</span>
+    <h1><span class="en">PKRU Phetphumiphat</span><br><span class="accent">พยากรณ์อากาศรอบอาคาร 20</span><br>เพชรภูมิภัฏ</h1>
+    <p class="lead">รู้ก่อนออกจากตึก ฝนจะตกไหม แดดแรงแค่ไหน ด้วยข้อมูลจากสถานีตรวจวัดของเราเอง มหาวิทยาลัยราชภัฏภูเก็ต</p>
+    <div class="cta">
+      <a class="btn primary" href="#now">ดูสภาพอากาศตอนนี้</a>
+      <a class="btn ghost" href="#forecast">ดูพยากรณ์</a>
+    </div>
+  </div>
+  <div class="seas" aria-hidden="true">
+    <svg class="s1" viewBox="0 0 2880 90" preserveAspectRatio="none"><path d="M0 40 C240 10 480 70 720 40 S1200 10 1440 40 S1920 70 2160 40 S2640 10 2880 40 V90 H0z" fill="#ffffff"/></svg>
+    <svg class="s2" viewBox="0 0 2880 90" preserveAspectRatio="none"><path d="M0 55 C240 30 480 80 720 55 S1200 30 1440 55 S1920 80 2160 55 S2640 30 2880 55 V90 H0z" fill="#e9fbfc"/></svg>
+    <svg class="s3" viewBox="0 0 2880 90" preserveAspectRatio="none"><path d="M0 68 C240 52 480 84 720 68 S1200 52 1440 68 S1920 84 2160 68 S2640 52 2880 68 V90 H0z" fill="#f3fcfd"/></svg>
+  </div>
+</header>
+
+<!-- ================= NOW: MAP + VALUES ================= -->
+<section class="block" id="now">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">สภาพอากาศตอนนี้</div>
+      <h2>สถานีตรวจวัดบนดาดฟ้า อาคาร 20</h2>
+      <p>แผนที่จังหวัดภูเก็ต อาคารในมหาวิทยาลัยแสดงเป็น 3D ลากเพื่อเลื่อน คลิกขวาค้างหรือใช้สองนิ้วเพื่อเอียงและหมุน กดที่หมุดเพื่อดูค่าล่าสุด ค่าด้านขวาคือข้อมูลดิบล่าสุดที่สถานีส่งมา</p>
+    </div>
+    <div class="banner" id="bannerStation"></div>
+    <div class="now-grid">
+      <div class="card mapcard">
+        <div id="map" role="region" aria-label="แผนที่มหาวิทยาลัยราชภัฏภูเก็ต"></div>
+        <div class="mapbtns">
+          <button class="mapbtn on" id="btn3d" type="button">3D</button>
+          <button class="mapbtn" id="btnRotate" type="button">⟳ หมุนรอบสถานี</button>
+          <button class="mapbtn" id="btnHome" type="button">📍 มหาวิทยาลัย</button>
+          <button class="mapbtn" id="btnPhuket" type="button">🗺️ ทั้งภูเก็ต</button>
+        </div>
+        <div class="maplegend"><div><i style="background:#0e8a9e"></i>อาคาร 20 (สถานี)</div><div><i style="background:#8fd6ee"></i>อาคารในมหาวิทยาลัย (3D)</div><div><i style="background:#C3EEFA;border:1px dashed #22a9d8"></i>เขตมหาวิทยาลัย</div></div>
+        <div class="map-fallback" id="mapFallback">โหลดแผนที่ไม่ได้ ลองตรวจการเชื่อมต่ออินเทอร์เน็ต</div>
+      </div>
+      <div class="card values">
+        <div class="head">
+          <h3>ค่าล่าสุดจากสถานี</h3>
+          <span class="status"><span class="sdot" id="sdot"></span><span id="stext">กำลังโหลด…</span></span>
+        </div>
+        <div class="vgrid">
+          <div class="v"><div class="label">🌡️ อุณหภูมิ</div><div class="num"><span id="v-temp">—</span><span class="unit">°C</span></div></div>
+          <div class="v"><div class="label">💧 ความชื้นสัมพัทธ์</div><div class="num"><span id="v-hum">—</span><span class="unit">%</span></div></div>
+          <div class="v"><div class="label">🌀 ความกดอากาศ</div><div class="num"><span id="v-press">—</span><span class="unit">hPa</span></div><div class="note" id="v-press-trend"></div></div>
+          <div class="v"><div class="label">☀️ ความเข้มแสง</div><div class="num"><span id="v-lux">—</span><span class="unit">lux</span></div><div class="note" id="v-lux-note"></div></div>
+          <div class="v wide"><div class="label">🌧️ ปริมาณฝนวันนี้ (ตั้งแต่ 00:00)</div><div class="num"><span id="v-rain">—</span><span class="unit">mm</span></div><div class="note" id="v-rain-note"></div></div>
+        </div>
+        <div class="updated" id="updated"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FORECAST ================= -->
+<section class="block alt" id="forecast">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">พยากรณ์อากาศ</div>
+      <h2>ฟ้าจะเป็นยังไงต่อจากนี้</h2>
+      <p>พยากรณ์รายชั่วโมงและ 3 วันข้างหน้า บริเวณมหาวิทยาลัยราชภัฏภูเก็ต พร้อมคำแนะนำก่อนออกจากตึก</p>
+    </div>
+    <div class="banner" id="bannerForecast"></div>
+
+    <div class="fc-top">
+      <div class="card ml-card">
+        <div class="label">โอกาสฝนตกใน 1 ชั่วโมงข้างหน้า (โมเดลของเรา)</div>
+        <div class="big" id="ml-prob">—</div>
+        <div class="note" id="ml-note">โมเดลกำลังพัฒนาจากข้อมูลสถานี จะแสดงผลเมื่อพร้อมใช้งาน</div>
+      </div>
+      <div class="card today-card">
+        <div class="icon" id="today-ic">⛅</div>
+        <div>
+          <h3 id="today-text">กำลังโหลดพยากรณ์…</h3>
+          <div class="meta" id="today-meta"></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="tips-title">รายชั่วโมง (12 ชั่วโมงข้างหน้า)</h3>
+    <div class="hours" id="hours"></div>
+
+    <h3 class="tips-title">3 วันข้างหน้า</h3>
+    <div class="days" id="days"></div>
+
+    <h3 class="tips-title">คำแนะนำก่อนออกจากตึก</h3>
+    <div class="tips" id="tips"></div>
+    <div class="credit">พยากรณ์อ้างอิงจาก <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (แบบจำลองอุตุนิยมวิทยา) ร่วมกับค่าจากสถานีของเรา ใช้เพื่อประกอบการตัดสินใจเบื้องต้นเท่านั้น</div>
+  </div>
+</section>
+
+<!-- ================= LINE ALERT ================= -->
+<section class="block" id="alert">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">แจ้งเตือนผ่าน LINE</div>
+      <h2>ไม่ต้องเปิดเว็บ ก็รู้ก่อนฝนมา</h2>
+      <p>เพิ่มเพื่อน LINE ของโครงงาน แล้วรับข้อความแจ้งเตือนอัตโนมัติเมื่อสภาพอากาศรอบอาคาร 20 เปลี่ยน</p>
+    </div>
+    <div class="line-grid">
+      <div class="card alerts">
+        <ul>
+          <li><div class="ic">☔</div><div><b>ฝนกำลังจะตก</b><span>แจ้งล่วงหน้าเมื่อโอกาสฝนตกในชั่วโมงถัดไปสูง ให้พกร่มก่อนออกจากตึก</span></div></li>
+          <li><div class="ic">🌧️</div><div><b>ฝนตกที่ตึก 20 แล้ว</b><span>แจ้งทันทีเมื่อเกจวัดฝนบนดาดฟ้าตรวจพบฝน</span></div></li>
+          <li><div class="ic">🔆</div><div><b>แดดแรง UV สูง</b><span>เตือนช่วงเวลาที่ควรทากันแดดหรือหลีกเลี่ยงแดดจัด</span></div></li>
+          <li><div class="ic">🌡️</div><div><b>อากาศร้อนจัด</b><span>เตือนให้ดื่มน้ำบ่อยๆ เมื่ออุณหภูมิสูงผิดปกติ</span></div></li>
+          <li><div class="ic">📰</div><div><b>สรุปอากาศประจำเช้า</b><span>สรุปสั้นๆ ทุกเช้าว่าวันนี้ควรเตรียมอะไร</span></div></li>
+        </ul>
+      </div>
+      <div class="card line-card">
+        <div style="font-family:Prompt;font-weight:600;font-size:20px">รับแจ้งเตือนฟรี</div>
+        <div class="qr" id="lineQr">QR Code<br>เร็วๆ นี้</div>
+        <a class="btn line" id="lineBtn" href="#" target="_blank" rel="noopener">เพิ่มเพื่อนใน LINE</a>
+        <div class="hint" id="lineHint">ระบบแจ้งเตือนกำลังเตรียมเปิดให้บริการ</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ABOUT ================= -->
+<section class="block alt" id="about">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">เกี่ยวกับโครงงาน</div>
+      <h2>ทำไมต้องมีสถานีวัดอากาศของเราเอง</h2>
+      <p>ภูเก็ตฝนตกบ่อยและตกเป็นหย่อมๆ ข้อมูลจากสถานีที่อยู่ไกลออกไปจึงไม่ตรงกับในมหาวิทยาลัย เราจึงพัฒนาสถานีตรวจวัดต้นทุนต่ำด้วยเทคโนโลยี IoT ติดตั้งบนดาดฟ้าอาคาร 20</p>
+    </div>
+    <div class="about-grid">
+      <div class="card">
+        <h3>วัตถุประสงค์</h3>
+        <ol>
+          <li>พัฒนาสถานีตรวจวัดสภาพอากาศต้นทุนต่ำ วัดอุณหภูมิ ความชื้น ความกดอากาศ แสง และปริมาณฝน</li>
+          <li>ส่งข้อมูลขึ้นคลาวด์แบบเรียลไทม์ และแสดงผลผ่านเว็บไซต์ที่ใครก็เข้าดูได้</li>
+          <li>พัฒนาโมเดล Machine Learning ทำนายโอกาสฝนตกในระยะสั้นจากข้อมูลที่วัดได้</li>
+          <li>แจ้งเตือนสภาพอากาศให้นักศึกษาและบุคลากรผ่าน LINE</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>ขอบเขตของงาน</h3>
+        <ul>
+          <li>ติดตั้งสถานี 1 จุด บนดาดฟ้าอาคาร 20 มหาวิทยาลัยราชภัฏภูเก็ต</li>
+          <li>เก็บข้อมูลต่อเนื่องอย่างน้อย 1 เดือน ส่งข้อมูลทุก 1 นาที และทันทีเมื่อฝนตก</li>
+          <li>ทำนายโอกาสฝนตกล่วงหน้า 1 ชั่วโมง และประเมินความแม่นยำเทียบกับแหล่งอ้างอิง</li>
+          <li>ข้อมูลดิบเปิดให้งานวิจัยอื่นนำไปใช้ต่อได้</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="flow" aria-label="เส้นทางข้อมูล">
+      <span class="step">🛰️ เซนเซอร์บนดาดฟ้า</span><span class="arrow">→</span>
+      <span class="step">🔌 ESP32</span><span class="arrow">→</span>
+      <span class="step">📶 Wi-Fi / MQTT</span><span class="arrow">→</span>
+      <span class="step">☁️ ThingSpeak</span><span class="arrow">→</span>
+      <span class="step">🤖 โมเดล ML</span><span class="arrow">→</span>
+      <span class="step">🌐 เว็บไซต์ + LINE</span>
+    </div>
+
+    <h3 class="tips-title">อุปกรณ์ที่ใช้</h3>
+    <div class="equip">
+      <div class="card eq"><div class="ic">🔌</div><h4>ESP32 DevKit V1</h4><div class="sub">สมองของสถานี</div><p>บอร์ดไมโครคอนโทรลเลอร์ที่มี Wi-Fi ในตัว อ่านค่าจากเซนเซอร์แล้วส่งขึ้นอินเทอร์เน็ต</p></div>
+      <div class="card eq"><div class="ic">🌡️</div><h4>BME280</h4><div class="sub">อุณหภูมิ · ความชื้น · ความกดอากาศ</div><p>เซนเซอร์ขนาดเล็กวัดได้ 3 ค่าในตัวเดียว ความกดอากาศที่ลดลงช่วยบอกว่าฝนกำลังมา</p></div>
+      <div class="card eq"><div class="ic">☀️</div><h4>BH1750 แบบโดม</h4><div class="sub">ความเข้มแสง (lux)</div><p>วัดความสว่างของท้องฟ้า แสงที่ลดลงกะทันหันบอกได้ว่ามีเมฆฝนเข้ามา</p></div>
+      <div class="card eq"><div class="ic">🌧️</div><h4>เกจวัดฝน WH-SP-RG</h4><div class="sub">ปริมาณน้ำฝน</div><p>ถังเล็กด้านในกระดกทุกครั้งที่มีฝน 0.3 มม. บอร์ดนับจำนวนครั้งเป็นปริมาณฝน</p></div>
+      <div class="card eq"><div class="ic">📦</div><h4>กล่องกันน้ำ IP65</h4><div class="sub">ปกป้องอุปกรณ์</div><p>เก็บบอร์ดไว้ใต้ชายคา สายเข้าทาง cable gland ด้านล่าง กันฝนและฝุ่น</p></div>
+      <div class="card eq"><div class="ic">☁️</div><h4>ThingSpeak</h4><div class="sub">ที่เก็บข้อมูลบนคลาวด์</div><p>รับและเก็บข้อมูลทุกนาที พร้อมเวลา เปิดให้เว็บไซต์และงานวิจัยอื่นดึงไปใช้</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TEAM ================= -->
+<section class="block" id="team">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">ผู้จัดทำโครงงาน</div>
+      <h2>ทีมพัฒนา</h2>
+      <p>สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยราชภัฏภูเก็ต</p>
+    </div>
+    <div class="team-advisor">
+      <div class="card person advisor">
+        <div class="avatar">ท</div>
+        <div class="role">อาจารย์ที่ปรึกษาโครงงาน</div>
+        <h4>ผศ.ดร.ทรงเกียรติ ภาวดี</h4>
+        <div class="dept">สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+      </div>
+    </div>
+    <div class="team-line" aria-hidden="true"></div>
+    <div class="team">
+      <div class="card person">
+        <div class="avatar">ศ</div>
+        <div class="role">ผู้จัดทำ</div>
+        <h4>นางสาวศิราณี จิรกฤติกาล</h4>
+        <div class="dept">สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+      </div>
+      <div class="card person">
+        <div class="avatar">ก</div>
+        <div class="role">ผู้จัดทำ</div>
+        <h4>นางสาวกันฐิกา จักรราช</h4>
+        <div class="dept">สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+      </div>
+    </div>
+
+    <div class="card apply">
+      <div>
+        <h3>สนใจเรียนวิทยาการคอมพิวเตอร์ที่ มรภ.ภูเก็ต?</h3>
+        <p>ดูหลักสูตรและช่องทางสมัครเรียนได้ที่เว็บไซต์มหาวิทยาลัย</p>
+      </div>
+      <a class="btn" href="https://www.pkru.ac.th/" target="_blank" rel="noopener">สมัครเรียน →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div><b style="font-family:Prompt;font-size:17px;color:#fff">PKRU Phetphumiphat</b><br>พยากรณ์อากาศรอบอาคาร 20 เพชรภูมิภัฏ<br>มหาวิทยาลัยราชภัฏภูเก็ต</div>
+      <div>ข้อมูลสถานี: <a id="tsLink" href="#" target="_blank" rel="noopener">ThingSpeak</a><br>พยากรณ์: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · แผนที่: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+      <div><a href="https://www.pkru.ac.th/" target="_blank" rel="noopener">www.pkru.ac.th</a></div>
+    </div>
+    <div class="disc">ข้อมูลจากสถานีและพยากรณ์ในเว็บไซต์นี้ใช้เพื่อประกอบการตัดสินใจเบื้องต้น ไม่สามารถใช้แทนประกาศของกรมอุตุนิยมวิทยาได้ · โครงงานนักศึกษา สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+  </div>
+</footer>
+
+<script>
+/* ============================== ตั้งค่า ============================== */
+const CONFIG = {
+  CHANNEL_ID: '3222467',           // ThingSpeak Channel ข้อมูลสถานี (Public)
+  PRED_CHANNEL_ID: '',             // Channel ผลทำนาย ML (field1 = โอกาสฝน %) ใส่เมื่อพร้อม
+  LAT: 7.9148161172, LON: 98.3884975771,   // ตำแหน่งสถานี (อาคาร 20) ปรับให้ตรงจุดจริง
+  LINE_ADD_URL: '',                // ลิงก์เพิ่มเพื่อน LINE Official Account เช่น https://lin.ee/xxxx
+  LINE_QR_IMG: '',                 // ลิงก์รูป QR Code ของ LINE OA
+  REFRESH_MS: 60000,
+  TZ: 'Asia/Bangkok'
+};
+
+/* ============================== ตัวช่วย ============================== */
+const $ = id => document.getElementById(id);
+const num = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+const fmt = (v, d) => v === null || v === undefined ? '—' : (+v).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
+const H = 3600000;
+const tf = (t, opts) => new Intl.DateTimeFormat('th-TH', { timeZone: CONFIG.TZ, ...opts }).format(t);
+const hhmm = t => tf(t, { hour: '2-digit', minute: '2-digit' });
+const dayKey = t => new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+const localHour = t => ((t + 7 * H) % (24 * H)) / H;
+async function getJSON(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+$('tsLink').href = `https://thingspeak.mathworks.com/channels/${CONFIG.CHANNEL_ID}`;
+
+/* ============================== แผนที่ (MapLibre + OpenFreeMap) ============================== */
+/* แผนที่ฐาน: OpenStreetMap ผ่าน OpenFreeMap (ฟรี ไม่ต้องใช้ key)
+   - ทั้งจังหวัดภูเก็ตเป็น 2D
+   - เฉพาะอาคารในเขตมหาวิทยาลัยถูกยกเป็น 3D จากรูปทรงอาคารใน OpenStreetMap */
+const MAP = {
+  STYLE: 'https://tiles.openfreemap.org/styles/liberty',
+  PHUKET_BOUNDS: [[98.20, 7.70], [98.52, 8.22]],   // กรอบจังหวัดภูเก็ต (ประมาณ) เลื่อนออกนอกกรอบไม่ได้
+  CAMPUS_RADIUS_M: 650,      // ถ้าหาเขตมหาวิทยาลัยในข้อมูลแผนที่ไม่เจอ ใช้วงกลมรัศมีนี้รอบสถานีแทน
+  MIN_HEIGHT_M: 9,           // อาคารที่ไม่มีข้อมูลความสูง ให้สูงอย่างน้อยเท่านี้
+  B20_FLOORS: 4,             // จำนวนชั้นอาคาร 20 (ปรับให้ตรงจริง) ใช้คำนวณความสูง ~3.6 ม./ชั้น
+  VIEW: { zoom: 16.3, pitch: 58, bearing: -25 }
+};
+let map = null, marker = null, popup = null, campus = null, rotating = false, is3D = true, mapReady = false;
+const EMPTY = { type: 'FeatureCollection', features: [] };
+
+// --- เรขาคณิตเล็กๆ ---
+function ptInRing(p, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function ptInGeom(p, g) {
+  if (g.type === 'Polygon') return ptInRing(p, g.coordinates[0]);
+  if (g.type === 'MultiPolygon') return g.coordinates.some(poly => ptInRing(p, poly[0]));
+  return false;
+}
+function outerRings(g) { return g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : []; }
+function centroid(g) {
+  const r = outerRings(g)[0] || []; let x = 0, y = 0;
+  r.forEach(c => { x += c[0]; y += c[1]; });
+  return r.length ? [x / r.length, y / r.length] : [0, 0];
+}
+function distM(a, b) {
+  const R = 6371000, toR = d => d * Math.PI / 180;
+  const dLat = toR(b[1] - a[1]), dLon = toR(b[0] - a[0]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toR(a[1])) * Math.cos(toR(b[1])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function circlePoly(c, r, n = 64) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * 2 * Math.PI;
+    pts.push([c[0] + (r * Math.cos(a)) / (111320 * Math.cos(c[1] * Math.PI / 180)), c[1] + (r * Math.sin(a)) / 110540]);
+  }
+  return { type: 'Polygon', coordinates: [pts] };
+}
+function boxPoly(c, wM, hM) {
+  const dx = wM / 2 / (111320 * Math.cos(c[1] * Math.PI / 180)), dy = hM / 2 / 110540;
+  return { type: 'Polygon', coordinates: [[[c[0] - dx, c[1] - dy], [c[0] + dx, c[1] - dy], [c[0] + dx, c[1] + dy], [c[0] - dx, c[1] + dy], [c[0] - dx, c[1] - dy]]] };
+}
+
+function mapFail(msg) {
+  const el = $('mapFallback');
+  el.textContent = '';
+  const b = document.createElement('b'); b.textContent = 'โหลดแผนที่ไม่ได้'; el.appendChild(b);
+  const d = document.createElement('div'); d.style.marginTop = '6px'; d.style.fontSize = '14px'; d.textContent = msg; el.appendChild(d);
+  el.style.display = 'grid';
+}
+/* แผนสำรอง: ถ้าแผนที่ 3D ใช้ไม่ได้ (เช่น หน้าพรีวิวที่บล็อก Web Worker) ให้แสดงแผนที่ 2D ด้วย Leaflet แทน */
+let leafletMarker = null, usingLeaflet = false;
+async function leafletFallback(reason) {
+  if (usingLeaflet) return true;
+  try {
+    if (!window.L) {
+      const css = document.createElement('link'); css.rel = 'stylesheet';
+      css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js');
+    }
+    if (map) { try { map.remove(); } catch (e) {} map = null; }
+    const box = $('map'); box.textContent = '';
+    const b = MAP.PHUKET_BOUNDS;
+    const lm = L.map(box, { scrollWheelZoom: false, maxBounds: [[b[0][1], b[0][0]], [b[1][1], b[1][0]]], minZoom: 10 })
+      .setView([CONFIG.LAT, CONFIG.LON], 16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(lm);
+    L.circle([CONFIG.LAT, CONFIG.LON], { radius: MAP.CAMPUS_RADIUS_M, color: '#22a9d8', weight: 2, dashArray: '6 5', fillColor: '#C3EEFA', fillOpacity: .3 }).addTo(lm);
+    leafletMarker = L.marker([CONFIG.LAT, CONFIG.LON], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(lm);
+    leafletMarker.bindPopup('<b>สถานีตรวจวัด อาคาร 20</b>');
+    lm.on('click', () => lm.scrollWheelZoom.enable());
+    $('btn3d').disabled = true; $('btn3d').textContent = '2D'; $('btn3d').classList.remove('on');
+    $('btnRotate').style.display = 'none';
+    $('btnHome').onclick = () => lm.flyTo([CONFIG.LAT, CONFIG.LON], 16);
+    $('btnPhuket').onclick = () => lm.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]]);
+    usingLeaflet = true;
+    console.warn('ใช้แผนที่ 2D สำรอง:', reason);
+    return true;
+  } catch (e) { return false; }
+}
+function loadScript(src) {
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+}
+function hasWebGL() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+}
+async function initMap() {
+  if (!window.maplibregl) {   // ลองโหลดไลบรารีแผนที่จากอีกแหล่ง
+    try {
+      const css = document.createElement('link'); css.rel = 'stylesheet';
+      css.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(css);
+      await loadScript('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js');
+    } catch (e) {}
+  }
+  if (!window.maplibregl) { if (await leafletFallback('no maplibre')) return; mapFail('โหลดโปรแกรมแผนที่ (MapLibre) ไม่ได้ อาจเปิดในหน้าพรีวิวที่บล็อกการโหลดจากภายนอก ลองเปิดไฟล์ด้วย Chrome หรือ Edge โดยตรง'); return; }
+  if (!hasWebGL()) { if (await leafletFallback('no webgl')) return; mapFail('เบราว์เซอร์นี้ปิด WebGL อยู่ แผนที่ 3D ต้องใช้ WebGL ลองเปิดด้วย Chrome หรือเปิด Hardware acceleration ในการตั้งค่า'); return; }
+  const STATION = [CONFIG.LON, CONFIG.LAT];
+  try {
+    map = new maplibregl.Map({
+      container: 'map', style: MAP.STYLE, center: STATION, ...MAP.VIEW,
+      maxBounds: MAP.PHUKET_BOUNDS, minZoom: 9.5, maxZoom: 19, maxPitch: 70,
+      attributionControl: { compact: true }, cooperativeGestures: matchMedia('(pointer: coarse)').matches
+    });
+  } catch (e) { if (await leafletFallback(e.message)) return; mapFail('สร้างแผนที่ไม่สำเร็จ: ' + e.message); return; }
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  map.scrollZoom.disable();                       // กันเลื่อนหน้าเว็บแล้วแผนที่ซูมเอง
+  map.on('click', () => map.scrollZoom.enable());
+  let lastErr = '';
+  map.on('error', e => { lastErr = (e && e.error && e.error.message) || 'unknown'; console.warn('map error', lastErr); });
+  setTimeout(async () => { if (mapReady || usingLeaflet) return; if (await leafletFallback(lastErr)) return; mapFail('ดึงข้อมูลแผนที่จาก tiles.openfreemap.org ไม่ได้ (' + (lastErr || 'หมดเวลา') + ') ตรวจอินเทอร์เน็ต หรือเครือข่ายอาจบล็อกเว็บนี้'); }, 12000);
+
+  // หมุดสถานี
+  const el = document.createElement('div'); el.className = 'pin'; el.title = 'สถานีตรวจวัด อาคาร 20';
+  popup = new maplibregl.Popup({ offset: 18, closeButton: true }).setHTML('<b>สถานีตรวจวัด อาคาร 20</b><br>กำลังโหลดค่าล่าสุด…');
+  marker = new maplibregl.Marker({ element: el }).setLngLat(STATION).setPopup(popup).addTo(map);
+
+  map.on('load', () => {
+    mapReady = true;
+    const style = map.getStyle();
+    const vecSrc = Object.keys(style.sources).find(k => style.sources[k].type === 'vector');
+    const firstSymbol = (style.layers.find(l => l.type === 'symbol') || {}).id;
+    // ปิดอาคาร 3D ทั้งจังหวัดของแผนที่ฐาน -> นอกมหาวิทยาลัยเป็น 2D
+    style.layers.forEach(l => { if (l.type === 'fill-extrusion') map.setLayoutProperty(l.id, 'visibility', 'none'); });
+    // อาคาร 2D ทั้งจังหวัด (โทนฟ้าอ่อน)
+    map.addLayer({ id: 'bld-2d', type: 'fill', source: vecSrc, 'source-layer': 'building', minzoom: 13,
+      paint: { 'fill-color': '#e4f1f5', 'fill-outline-color': '#bcd8e2' } }, firstSymbol);
+    // เขตมหาวิทยาลัย + อาคาร 3D
+    map.addSource('campus', { type: 'geojson', data: EMPTY });
+    map.addSource('campus-bld', { type: 'geojson', data: EMPTY });
+    map.addLayer({ id: 'campus-fill', type: 'fill', source: 'campus', paint: { 'fill-color': '#C3EEFA', 'fill-opacity': 0.35 } }, firstSymbol);
+    map.addLayer({ id: 'campus-line', type: 'line', source: 'campus', paint: { 'line-color': '#22a9d8', 'line-width': 2, 'line-dasharray': [2, 1.5] } }, firstSymbol);
+    map.addLayer({ id: 'campus-3d', type: 'fill-extrusion', source: 'campus-bld',
+      paint: {
+        'fill-extrusion-color': ['case', ['get', 'hl'], '#0e8a9e', '#8fd6ee'],
+        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, ['get', 'h']],
+        'fill-extrusion-base': ['get', 'b'],
+        'fill-extrusion-opacity': 0.92
+      } });
+    map.addLayer({ id: 'campus-2d', type: 'fill', source: 'campus-bld', layout: { visibility: 'none' },
+      paint: { 'fill-color': ['case', ['get', 'hl'], '#0e8a9e', '#8fd6ee'], 'fill-outline-color': '#0b72b5' } }, firstSymbol);
+
+    let lastKey = '';
+    const build = () => {
+      if (map.getZoom() < 13) return;
+      // 1) หาเขตมหาวิทยาลัย (landuse = university) ใกล้สถานี
+      if (!campus) {
+        const pieces = map.querySourceFeatures(vecSrc, { sourceLayer: 'landuse' })
+          .filter(f => ['university', 'college'].includes(f.properties.class) && distM(centroid(f.geometry), STATION) < 1500);
+        const geoms = pieces.map(f => f.geometry).filter(g => g.type === 'Polygon' || g.type === 'MultiPolygon');
+        const hit = geoms.some(g => ptInGeom(STATION, g));
+        campus = hit ? geoms : [circlePoly(STATION, MAP.CAMPUS_RADIUS_M)];
+        map.getSource('campus').setData({ type: 'FeatureCollection', features: campus.map(g => ({ type: 'Feature', properties: {}, geometry: g })) });
+      }
+      // 2) ยกอาคารที่อยู่ในเขตมหาวิทยาลัยเป็น 3D
+      const seen = new Set(), feats = [];
+      let has20 = false;
+      map.querySourceFeatures(vecSrc, { sourceLayer: 'building' }).forEach(f => {
+        const g = f.geometry; if (g.type !== 'Polygon' && g.type !== 'MultiPolygon') return;
+        const c = centroid(g);
+        if (!campus.some(cg => ptInGeom(c, cg))) return;
+        const key = JSON.stringify(outerRings(g)[0].slice(0, 3).map(p => p.map(v => v.toFixed(6))));
+        if (seen.has(key)) return; seen.add(key);
+        const hl = ptInGeom(STATION, g); if (hl) has20 = true;
+        const h = hl ? Math.max(MAP.B20_FLOORS * 3.6, +f.properties.render_height || 0) : Math.max(MAP.MIN_HEIGHT_M, +f.properties.render_height || 0);
+        feats.push({ type: 'Feature', properties: { h, b: +f.properties.render_min_height || 0, hl }, geometry: g });
+      });
+      if (!has20) feats.push({ type: 'Feature', properties: { h: MAP.B20_FLOORS * 3.6, b: 0, hl: true }, geometry: boxPoly(STATION, 34, 22) });
+      const k = feats.length + ':' + seen.size;
+      if (k === lastKey) return; lastKey = k;
+      map.getSource('campus-bld').setData({ type: 'FeatureCollection', features: feats });
+    };
+    map.on('idle', build); build();
+  });
+
+  // ปุ่มควบคุม
+  $('btn3d').addEventListener('click', () => {
+    if (usingLeaflet) return;
+    is3D = !is3D; $('btn3d').classList.toggle('on', is3D); $('btn3d').textContent = is3D ? '3D' : '2D';
+    if (!mapReady) return;
+    map.setLayoutProperty('campus-3d', 'visibility', is3D ? 'visible' : 'none');
+    map.setLayoutProperty('campus-2d', 'visibility', is3D ? 'none' : 'visible');
+    map.easeTo({ pitch: is3D ? MAP.VIEW.pitch : 0, bearing: is3D ? MAP.VIEW.bearing : 0, duration: 900 });
+  });
+  const spin = () => { if (!rotating) return; map.rotateTo((map.getBearing() + 12) % 360, { duration: 1000, easing: t => t }); };
+  map.on('moveend', () => { if (rotating && map) spin(); });
+  $('btnRotate').addEventListener('click', () => {
+    if (usingLeaflet || !map) return;
+    rotating = !rotating; $('btnRotate').classList.toggle('on', rotating);
+    if (rotating) { map.easeTo({ center: [CONFIG.LON, CONFIG.LAT], zoom: Math.max(map.getZoom(), 16), pitch: is3D ? MAP.VIEW.pitch : 0, duration: 800 }); }
+  });
+  map.on('mousedown', () => { if (rotating) { rotating = false; $('btnRotate').classList.remove('on'); } });
+  map.on('touchstart', () => { if (rotating) { rotating = false; $('btnRotate').classList.remove('on'); } });
+  $('btnHome').addEventListener('click', () => map && map.flyTo({ center: [CONFIG.LON, CONFIG.LAT], ...MAP.VIEW, pitch: is3D ? MAP.VIEW.pitch : 0, duration: 1600 }));
+  $('btnPhuket').addEventListener('click', () => { if (!map) return; rotating = false; $('btnRotate').classList.remove('on'); map.fitBounds(MAP.PHUKET_BOUNDS, { padding: 20, pitch: 0, bearing: 0, duration: 1600 }); });
+}
+
+/* ======================= ข้อมูลสถานี (ThingSpeak) ======================= */
+function toRows(feeds) {
+  return feeds.map(f => ({
+    t: new Date(f.created_at).getTime(),
+    temp: num(f.field1), hum: num(f.field2), press: num(f.field3), lux: num(f.field4), rain: num(f.field5)
+  })).filter(r => !isNaN(r.t)).sort((a, b) => a.t - b.t);
+}
+function demoStation() {   // ข้อมูลตัวอย่าง (สมมติ) ใช้เมื่อยังไม่มีข้อมูลจริง
+  const now = Date.now(), rows = [];
+  for (let m = 1440; m >= 0; m--) {
+    const t = now - m * 60000, h = localHour(t), d = Math.sin(((h - 6) / 24) * 2 * Math.PI);
+    const shower = h >= 15 && h < 16.5;
+    rows.push({ t, temp: 28 + 3.5 * d - (shower ? 2.5 : 0), hum: Math.min(100, 76 - 12 * d + (shower ? 14 : 0)),
+      press: 1010 + 1.2 * Math.sin(((h - 10) / 12) * 2 * Math.PI), lux: Math.max(0, d) * (shower ? 9000 : 60000),
+      rain: shower && m % 3 === 0 ? 0.3 : 0 });
+  }
+  return rows;
+}
+let station = { rows: [], demo: false };
+async function loadStation() {
+  try {
+    const j = await getJSON(`https://api.thingspeak.com/channels/${CONFIG.CHANNEL_ID}/feeds.json?minutes=1440&results=8000&timezone=${CONFIG.TZ}`);
+    const rows = toRows(j.feeds || []);
+    if (!rows.length) throw new Error('empty');
+    station = { rows, demo: false };
+    $('bannerStation').classList.remove('show');
+  } catch (e) {
+    station = { rows: demoStation(), demo: true };
+    $('bannerStation').textContent = e.message === 'empty'
+      ? 'ยังไม่มีข้อมูลจากสถานีใน 24 ชั่วโมงที่ผ่านมา ค่าที่แสดงเป็นข้อมูลตัวอย่าง (สมมติ) จะเปลี่ยนเป็นข้อมูลจริงอัตโนมัติเมื่อสถานีส่งข้อมูล'
+      : 'เชื่อมต่อข้อมูลสถานีไม่ได้ ค่าที่แสดงเป็นข้อมูลตัวอย่าง (สมมติ) จะลองใหม่ทุก 1 นาที';
+    $('bannerStation').classList.add('show');
+  }
+  renderStation();
+}
+function lastOf(rows, k) { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] !== null) return rows[i]; return null; }
+function stationNow() {
+  const rows = station.rows, v = k => { const r = lastOf(rows, k); return r ? r[k] : null; };
+  const today = dayKey(Date.now());
+  const rainToday = rows.filter(r => dayKey(r.t) === today && r.rain !== null).reduce((s, r) => s + r.rain, 0);
+  const rain30 = rows.filter(r => r.t >= Date.now() - 30 * 60000 && r.rain).reduce((s, r) => s + r.rain, 0);
+  const pNow = lastOf(rows, 'press');
+  const pOld = pNow ? rows.filter(r => r.press !== null && r.t <= pNow.t - 3 * H).pop() : null;
+  return { temp: v('temp'), hum: v('hum'), press: v('press'), lux: v('lux'), rainToday: Math.round(rainToday * 10) / 10,
+           rain30, dP3: pNow && pOld ? pNow.press - pOld.press : null, last: rows[rows.length - 1] };
+}
+function setNum(id, text) {
+  const el = $(id); if (!el || el.textContent === text) return;
+  const had = el.textContent !== '—'; el.textContent = text;
+  if (had) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+function renderStation() {
+  const s = stationNow();
+  setNum('v-temp', fmt(s.temp, 1));
+  setNum('v-hum', fmt(s.hum, 0));
+  setNum('v-press', fmt(s.press, 1));
+  setNum('v-lux', s.lux === null ? '—' : fmt(Math.round(s.lux), 0));
+  setNum('v-rain', fmt(s.rainToday, 1));
+  $('v-press-trend').textContent = s.dP3 === null ? '' : `${s.dP3 >= 0 ? '▲' : '▼'} ${fmt(Math.abs(s.dP3), 1)} hPa ใน 3 ชม.`;
+  $('v-lux-note').textContent = s.lux === null ? '' : s.lux > 50000 ? 'แดดจ้า' : s.lux > 10000 ? 'สว่าง / มีเมฆบ้าง' : s.lux > 500 ? 'ครึ้ม' : 'กลางคืน / มืด';
+  $('v-rain-note').textContent = s.rain30 > 0 ? 'ฝนกำลังตกที่อาคาร 20' : 'ไม่มีฝนใน 30 นาทีที่ผ่านมา';
+
+  const dot = $('sdot'); dot.className = 'sdot';
+  if (station.demo) { $('stext').textContent = 'ข้อมูลตัวอย่าง'; $('updated').textContent = ''; }
+  else {
+    const age = (Date.now() - s.last.t) / 60000;
+    dot.classList.add(age <= 3 ? 'ok' : age <= 30 ? 'late' : 'off');
+    $('stext').textContent = age <= 3 ? 'ออนไลน์' : age <= 30 ? 'ล่าช้า' : 'ออฟไลน์';
+    $('updated').textContent = `อัปเดตล่าสุด ${tf(s.last.t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} น. (เวลาไทย)`;
+  }
+  if (leafletMarker) leafletMarker.setPopupContent(`<b>สถานีตรวจวัด อาคาร 20</b><br>🌡️ ${fmt(s.temp, 1)} °C · 💧 ${fmt(s.hum, 0)}%`);
+  if (popup) popup.setHTML(
+    `<b>สถานีตรวจวัด อาคาร 20</b><br>🌡️ ${fmt(s.temp, 1)} °C · 💧 ${fmt(s.hum, 0)}%<br>🌧️ ฝนวันนี้ ${fmt(s.rainToday, 1)} mm` +
+    (station.demo ? '<br><i>ข้อมูลตัวอย่าง</i>' : ''));
+}
+
+/* ========================= พยากรณ์ (Open-Meteo) ========================= */
+const WMO = c => {
+  if (c === 0) return ['☀️', 'ท้องฟ้าแจ่มใส'];
+  if (c === 1) return ['🌤️', 'มีเมฆเล็กน้อย'];
+  if (c === 2) return ['⛅', 'มีเมฆบางส่วน'];
+  if (c === 3) return ['☁️', 'เมฆมาก'];
+  if (c === 45 || c === 48) return ['🌫️', 'มีหมอก'];
+  if (c >= 51 && c <= 57) return ['🌦️', 'ฝนปรอยๆ'];
+  if (c === 61 || c === 80) return ['🌦️', 'ฝนตกเล็กน้อย'];
+  if (c === 63 || c === 81) return ['🌧️', 'ฝนตกปานกลาง'];
+  if (c === 65 || c === 82) return ['🌧️', 'ฝนตกหนัก'];
+  if (c >= 66 && c <= 77) return ['🌧️', 'ฝนตก'];
+  if (c >= 95) return ['⛈️', 'พายุฝนฟ้าคะนอง'];
+  return ['⛅', 'มีเมฆ'];
+};
+let fc = null, fcDemo = false;
+function demoForecast() {   // พยากรณ์ตัวอย่าง (สมมติ) ใช้เมื่อเชื่อมต่อ Open-Meteo ไม่ได้
+  const start = Math.floor(Date.now() / H) * H, time = [], temp = [], pp = [], uv = [], code = [];
+  for (let i = 0; i < 72; i++) {
+    const t = start + i * H, h = localHour(t), d = Math.sin(((h - 6) / 24) * 2 * Math.PI);
+    time.push(t); temp.push(28 + 3.5 * d);
+    const p = h >= 14 && h <= 17 ? 70 : h >= 12 && h <= 19 ? 35 : 10; pp.push(p);
+    uv.push(Math.max(0, Math.round(11 * Math.max(0, Math.sin(((h - 6) / 12) * Math.PI)))));
+    code.push(p >= 60 ? 80 : d > .3 ? 1 : 2);
+  }
+  const days = [0, 1, 2].map(k => ({ t: start + k * 24 * H, code: k === 1 ? 81 : 80, tmax: 32 - k * .4, tmin: 25, pp: 70 - k * 10, uv: 11 }));
+  return { hourly: { time, temp, pp, uv, code }, days };
+}
+async function loadForecast() {
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.LAT}&longitude=${CONFIG.LON}` +
+      `&hourly=temperature_2m,precipitation_probability,weather_code,uv_index` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max` +
+      `&timezone=Asia%2FBangkok&forecast_days=3`;
+    const j = await getJSON(u);
+    const parseT = s => new Date(s + ':00+07:00').getTime();
+    fc = {
+      hourly: { time: j.hourly.time.map(parseT), temp: j.hourly.temperature_2m, pp: j.hourly.precipitation_probability,
+                uv: j.hourly.uv_index, code: j.hourly.weather_code },
+      days: j.daily.time.map((d, i) => ({ t: new Date(d + 'T12:00:00+07:00').getTime(), code: j.daily.weather_code[i],
+        tmax: j.daily.temperature_2m_max[i], tmin: j.daily.temperature_2m_min[i], pp: j.daily.precipitation_probability_max[i], uv: j.daily.uv_index_max[i] }))
+    };
+    fcDemo = false;
+    $('bannerForecast').classList.remove('show');
+  } catch (e) {
+    fc = demoForecast(); fcDemo = true;
+    $('bannerForecast').textContent = 'เชื่อมต่อบริการพยากรณ์ไม่ได้ ค่าที่แสดงเป็นพยากรณ์ตัวอย่าง (สมมติ) จะลองใหม่อัตโนมัติ';
+    $('bannerForecast').classList.add('show');
+  }
+  renderForecast();
+}
+function nextHours(n) {
+  const h = fc.hourly, now = Date.now() - H, out = [];
+  for (let i = 0; i < h.time.length && out.length < n; i++) if (h.time[i] >= now)
+    out.push({ t: h.time[i], temp: h.temp[i], pp: h.pp[i] ?? 0, uv: h.uv[i] ?? 0, code: h.code[i] });
+  return out;
+}
+function renderForecast() {
+  const hrs = nextHours(13);
+  // ตอนนี้
+  const cur = hrs[0];
+  if (cur) {
+    const [ic, txt] = WMO(cur.code);
+    $('today-ic').textContent = ic;
+    $('today-text').textContent = `ตอนนี้: ${txt}`;
+    const d0 = fc.days[0];
+    $('today-meta').textContent = `วันนี้ ${fmt(d0.tmin, 0)}–${fmt(d0.tmax, 0)}°C · โอกาสฝนสูงสุด ${fmt(d0.pp, 0)}% · UV สูงสุด ${fmt(d0.uv, 0)}`;
+  }
+  // รายชั่วโมง
+  const box = $('hours'); box.textContent = '';
+  hrs.forEach((h, i) => {
+    const [ic, txt] = WMO(h.code);
+    const el = document.createElement('div'); el.className = 'card hour' + (i === 0 ? ' now' : '');
+    el.title = `${txt} · โอกาสฝน ${h.pp}% · UV ${h.uv}`;
+    const t = document.createElement('div'); t.className = 't'; t.textContent = i === 0 ? 'ตอนนี้' : hhmm(h.t);
+    const icn = document.createElement('div'); icn.className = 'ic'; icn.textContent = ic;
+    const tp = document.createElement('div'); tp.className = 'temp'; tp.textContent = fmt(h.temp, 0) + '°';
+    const pp = document.createElement('div'); pp.className = 'pp'; pp.textContent = '☔ ' + fmt(h.pp, 0) + '%';
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const sp = document.createElement('span'); sp.style.width = Math.min(100, h.pp) + '%'; bar.appendChild(sp);
+    el.append(t, icn, tp, pp, bar); box.appendChild(el);
+  });
+  // 3 วัน
+  const days = $('days'); days.textContent = '';
+  fc.days.forEach((d, i) => {
+    const [ic, txt] = WMO(d.code);
+    const el = document.createElement('div'); el.className = 'card day';
+    const icn = document.createElement('div'); icn.className = 'ic'; icn.textContent = ic;
+    const info = document.createElement('div');
+    const nm = document.createElement('div'); nm.className = 'name';
+    nm.textContent = i === 0 ? 'วันนี้' : i === 1 ? 'พรุ่งนี้' : tf(d.t, { weekday: 'long', day: 'numeric', month: 'short' });
+    const meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = `${txt} · ${fmt(d.tmin, 0)}–${fmt(d.tmax, 0)}°C · ฝน ${fmt(d.pp, 0)}%`;
+    info.append(nm, meta); el.append(icn, info); days.appendChild(el);
+  });
+  renderTips();
+  markReveal(document);
+}
+
+/* ========================= คำแนะนำอัตโนมัติ ========================= */
+function renderTips() {
+  if (!fc) return;
+  const tips = [], s = stationNow(), hrs = nextHours(13).slice(1), src = fcDemo ? 'พยากรณ์ตัวอย่าง' : 'อ้างอิงพยากรณ์ Open-Meteo';
+  // 1) ฝนกำลังตกที่ตึก 20 (จากเกจวัดฝนจริง)
+  if (!station.demo && s.rain30 > 0)
+    tips.push({ c: 'rain', ic: '🌧️', m: 'ตอนนี้ฝนกำลังตกที่อาคาร 20 ถ้าจะออกจากตึก อย่าลืมกางร่มนะ', src: 'จากเกจวัดฝนบนดาดฟ้า' });
+  // 2) ฝนจะตกในอีกไม่กี่ชั่วโมง
+  const rainH = hrs.slice(0, 6).find(h => h.pp >= 50);
+  if (rainH) {
+    const hAway = Math.max(1, Math.round((rainH.t - Date.now()) / H));
+    tips.push({ c: 'rain', ic: '☔', m: `อีกประมาณ ${hAway} ชั่วโมง (ราว ${hhmm(rainH.t)} น.) มีโอกาสฝนตก ${fmt(rainH.pp, 0)}% พกร่มออกมาด้วยนะ`, src });
+  }
+  // 3) ความกดอากาศลดลงเร็ว (จากเซนเซอร์)
+  if (!station.demo && s.dP3 !== null && s.dP3 <= -1.5)
+    tips.push({ c: 'rain', ic: '🌀', m: `ความกดอากาศลดลง ${fmt(Math.abs(s.dP3), 1)} hPa ใน 3 ชั่วโมง อากาศอาจแปรปรวน เตรียมร่มไว้ก็ดี`, src: 'จากเซนเซอร์ของสถานี' });
+  // 4) แดดแรง UV สูง
+  const uvHigh = hrs.slice(0, 8).filter(h => h.uv >= 8);
+  if (uvHigh.length) {
+    const a = uvHigh[0], b = uvHigh[uvHigh.length - 1];
+    tips.push({ c: 'sun', ic: '🧴', m: `ช่วง ${hhmm(a.t)}–${hhmm(b.t + H)} น. แดดแรงมาก (UV ${fmt(Math.max(...uvHigh.map(h => h.uv)), 0)}) อย่าลืมทากันแดดและพกหมวกนะ`, src });
+  } else {
+    const uvMid = hrs.slice(0, 8).filter(h => h.uv >= 6);
+    if (uvMid.length) tips.push({ c: 'sun', ic: '😎', m: `ช่วง ${hhmm(uvMid[0].t)} น. แดดค่อนข้างแรง (UV ${fmt(uvMid[0].uv, 0)}) ทากันแดดก่อนออกไปข้างนอก`, src });
+  }
+  // 5) ร้อน
+  const tMax = Math.max(...hrs.slice(0, 8).map(h => h.temp), s.temp ?? -99);
+  if (tMax >= 33) tips.push({ c: 'hot', ic: '🥤', m: `อากาศร้อน อุณหภูมิอาจถึง ${fmt(tMax, 0)}°C ดื่มน้ำบ่อยๆ และหลบแดดช่วงเที่ยง`, src });
+  // 6) แดดจ้าตอนนี้ (จากเซนเซอร์แสง)
+  if (!station.demo && s.lux !== null && s.lux > 80000)
+    tips.push({ c: 'sun', ic: '🔆', m: 'ตอนนี้แดดจ้ามากบนดาดฟ้า ถ้าต้องเดินกลางแจ้ง หาที่ร่มเป็นระยะนะ', src: 'จากเซนเซอร์แสงของสถานี' });
+  // 7) อากาศดี
+  if (!tips.length) tips.push({ c: 'ok', ic: '🌈', m: 'อากาศช่วงนี้ดี ฝนน้อย เหมาะกับกิจกรรมนอกอาคาร', src });
+
+  const box = $('tips'); box.textContent = '';
+  tips.slice(0, 4).forEach(tp => {
+    const el = document.createElement('div'); el.className = 'card tip ' + tp.c;
+    const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = tp.ic;
+    const body = document.createElement('div');
+    const m = document.createElement('div'); m.className = 'msg'; m.textContent = tp.m;
+    const sr = document.createElement('div'); sr.className = 'src'; sr.textContent = tp.src;
+    body.append(m, sr); el.append(ic, body); box.appendChild(el);
+  });
+  if (typeof markReveal === 'function') markReveal(box.parentElement);
+}
+
+/* ========================= ผลทำนายจากโมเดล ML ========================= */
+async function loadPrediction() {
+  if (!CONFIG.PRED_CHANNEL_ID) return;
+  try {
+    const j = await getJSON(`https://api.thingspeak.com/channels/${CONFIG.PRED_CHANNEL_ID}/feeds/last.json?timezone=${CONFIG.TZ}`);
+    const p = num(j.field1);
+    if (p !== null) {
+      $('ml-prob').textContent = fmt(p, 0) + '%';
+      $('ml-note').textContent = `คำนวณเมื่อ ${hhmm(new Date(j.created_at).getTime())} น. จากข้อมูลสถานีของเรา`;
+    }
+  } catch (e) { $('ml-note').textContent = 'อ่านผลทำนายไม่ได้ชั่วคราว'; }
+}
+
+/* ============================== LINE ============================== */
+if (CONFIG.LINE_ADD_URL) { $('lineBtn').href = CONFIG.LINE_ADD_URL; $('lineHint').textContent = 'สแกน QR หรือกดปุ่มเพื่อเพิ่มเพื่อน'; }
+else { $('lineBtn').removeAttribute('href'); $('lineBtn').style.opacity = .6; $('lineBtn').style.cursor = 'default'; }
+if (CONFIG.LINE_QR_IMG) { const img = new Image(); img.src = CONFIG.LINE_QR_IMG; img.alt = 'QR Code เพิ่มเพื่อน LINE'; $('lineQr').textContent = ''; $('lineQr').appendChild(img); }
+
+/* ============================== ลูกเล่น ============================== */
+// แถบความคืบหน้าการเลื่อน + เงาเมนู + ปุ่มกลับขึ้นบน
+const prog = document.createElement('div'); prog.className = 'progress'; document.body.appendChild(prog);
+const totop = document.createElement('button'); totop.className = 'totop'; totop.setAttribute('aria-label', 'กลับขึ้นด้านบน'); totop.textContent = '↑';
+totop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' })); document.body.appendChild(totop);
+const nav = document.querySelector('nav.top');
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  prog.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+  nav.classList.toggle('scrolled', scrollY > 10);
+  totop.classList.toggle('show', scrollY > 600);
+}
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+// คลื่นน้ำตอนกดปุ่ม
+document.addEventListener('click', e => {
+  const b = e.target.closest('.btn'); if (!b) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height);
+  const sp = document.createElement('span'); sp.className = 'ripple';
+  sp.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  b.appendChild(sp); setTimeout(() => sp.remove(), 650);
+});
+
+// ค่อยๆ ปรากฏเมื่อเลื่อนถึง
+const revealSel = '.tip, .sec-head, .now-grid > .card, .fc-top > .card, .tips-title, .days .card, .line-grid > .card, .about-grid > .card, .flow, .eq, .person, .team-line, .apply';
+function markReveal(root) {
+  root.querySelectorAll(revealSel).forEach((el, i) => {
+    if (el.classList.contains('reveal')) return;
+    el.classList.add('reveal');
+    const sibs = [...el.parentElement.children].filter(c => c.matches(revealSel));
+    el.style.setProperty('--d', (Math.max(0, sibs.indexOf(el)) * 0.08).toFixed(2) + 's');
+    io.observe(el);
+  });
+}
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
+  if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+}), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }) : { observe: el => el.classList.add('in'), unobserve() {} };
+markReveal(document);
+
+// ไฮไลต์เมนูตามส่วนที่กำลังดู
+const links = [...document.querySelectorAll('.navlinks a')];
+const secIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
+  if (en.isIntersecting) links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' }) : null;
+if (secIO) document.querySelectorAll('section.block').forEach(s => secIO.observe(s));
+
+/* ============================== เริ่มทำงาน ============================== */
+initMap();
+async function refresh() { await loadStation(); await loadForecast(); loadPrediction(); }
+refresh();
+setInterval(() => { loadStation().then(renderTips); loadPrediction(); }, CONFIG.REFRESH_MS);
+setInterval(loadForecast, 30 * 60000);
+</script>
+</body>
+</html>
