@@ -323,8 +323,9 @@ footer .disc { margin-top: 18px; font-size: 13px; opacity: .8; }
           <button class="mapbtn" id="btnRotate" type="button">⟳ หมุนรอบสถานี</button>
           <button class="mapbtn" id="btnHome" type="button">📍 มหาวิทยาลัย</button>
           <button class="mapbtn" id="btnPhuket" type="button">🗺️ ทั้งภูเก็ต</button>
+          <button class="mapbtn" id="btnSat" type="button">🛰️ ภาพดาวเทียม</button>
         </div>
-        <div class="maplegend"><div><i style="background:#0e8a9e"></i>อาคาร 20 (สถานี)</div><div><i style="background:#8fd6ee"></i>อาคารในมหาวิทยาลัย (3D)</div><div><i style="background:#C3EEFA;border:1px dashed #22a9d8"></i>เขตมหาวิทยาลัย</div></div>
+        <div class="maplegend"><div><i style="background:#0e8a9e"></i>อาคาร 20 · 9 ชั้น (สถานี)</div><div><i style="background:#86cbe6"></i>อาคารในมหาวิทยาลัย (สูงตามจำนวนชั้น)</div><div><i style="background:#C3EEFA;border:1px dashed #22a9d8"></i>เขตมหาวิทยาลัย</div></div>
         <div class="map-fallback" id="mapFallback">โหลดแผนที่ไม่ได้ ลองตรวจการเชื่อมต่ออินเทอร์เน็ต</div>
       </div>
       <div class="card values">
@@ -518,7 +519,7 @@ footer .disc { margin-top: 18px; font-size: 13px; opacity: .8; }
 const CONFIG = {
   CHANNEL_ID: '3222467',           // ThingSpeak Channel ข้อมูลสถานี (Public)
   PRED_CHANNEL_ID: '',             // Channel ผลทำนาย ML (field1 = โอกาสฝน %) ใส่เมื่อพร้อม
-  LAT: 7.9148161172, LON: 98.3884975771,   // ตำแหน่งสถานี (อาคาร 20) ปรับให้ตรงจุดจริง
+  LAT: 7.9150944, LON: 98.3886541,         // อาคาร 20 คณะวิทยาศาสตร์และเทคโนโลยี (จาก Google Maps)
   LINE_ADD_URL: '',                // ลิงก์เพิ่มเพื่อน LINE Official Account เช่น https://lin.ee/xxxx
   LINE_QR_IMG: '',                 // ลิงก์รูป QR Code ของ LINE OA
   REFRESH_MS: 60000,
@@ -550,8 +551,10 @@ const MAP = {
   PHUKET_BOUNDS: [[98.20, 7.70], [98.52, 8.22]],   // กรอบจังหวัดภูเก็ต (ประมาณ) เลื่อนออกนอกกรอบไม่ได้
   CAMPUS_RADIUS_M: 650,      // ถ้าหาเขตมหาวิทยาลัยในข้อมูลแผนที่ไม่เจอ ใช้วงกลมรัศมีนี้รอบสถานีแทน
   MIN_HEIGHT_M: 9,           // อาคารที่ไม่มีข้อมูลความสูง ให้สูงอย่างน้อยเท่านี้
-  B20_FLOORS: 4,             // จำนวนชั้นอาคาร 20 (ปรับให้ตรงจริง) ใช้คำนวณความสูง ~3.6 ม./ชั้น
-  VIEW: { zoom: 16.3, pitch: 58, bearing: -25 }
+  B20_FLOORS: 9,             // อาคาร 20 สูง 9 ชั้น
+  BUILDINGS_URL: 'campus-buildings.json',   // รูปทรงอาคารจริงจาก OpenStreetMap (แยกชั้น หน้าต่าง หลังคา)
+  SAT_TILES: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  VIEW: { zoom: 16.8, pitch: 62, bearing: -32 }
 };
 let map = null, marker = null, popup = null, campus = null, rotating = false, is3D = true, mapReady = false;
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -624,6 +627,7 @@ async function leafletFallback(reason) {
     lm.on('click', () => lm.scrollWheelZoom.enable());
     $('btn3d').disabled = true; $('btn3d').textContent = '2D'; $('btn3d').classList.remove('on');
     $('btnRotate').style.display = 'none';
+    $('btnSat').style.display = 'none';
     $('btnHome').onclick = () => lm.flyTo([CONFIG.LAT, CONFIG.LON], 16);
     $('btnPhuket').onclick = () => lm.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]]);
     usingLeaflet = true;
@@ -682,15 +686,30 @@ async function initMap() {
     map.addSource('campus-bld', { type: 'geojson', data: EMPTY });
     map.addLayer({ id: 'campus-fill', type: 'fill', source: 'campus', paint: { 'fill-color': '#C3EEFA', 'fill-opacity': 0.35 } }, firstSymbol);
     map.addLayer({ id: 'campus-line', type: 'line', source: 'campus', paint: { 'line-color': '#22a9d8', 'line-width': 2, 'line-dasharray': [2, 1.5] } }, firstSymbol);
+    // ภาพดาวเทียม (ซ่อนไว้ก่อน กดปุ่มเพื่อแสดง)
+    const firstLine = (style.layers.find(l => l.type === 'line') || {}).id;
+    map.addSource('sat', { type: 'raster', tiles: [MAP.SAT_TILES], tileSize: 256, maxzoom: 19,
+      attribution: 'ภาพดาวเทียม © Esri, Maxar, Earthstar Geographics' });
+    map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } }, firstLine || firstSymbol);
     map.addLayer({ id: 'campus-3d', type: 'fill-extrusion', source: 'campus-bld',
       paint: {
-        'fill-extrusion-color': ['case', ['get', 'hl'], '#0e8a9e', '#8fd6ee'],
-        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, ['get', 'h']],
-        'fill-extrusion-base': ['get', 'b'],
-        'fill-extrusion-opacity': 0.92
+        'fill-extrusion-color': ['coalesce', ['get', 'c'], ['case', ['get', 'hl'], '#0e8a9e', '#8fd6ee']],
+        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.6, ['get', 'h']],
+        'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.6, ['get', 'b']],
+        'fill-extrusion-opacity': 1,
+        'fill-extrusion-vertical-gradient': true
       } });
     map.addLayer({ id: 'campus-2d', type: 'fill', source: 'campus-bld', layout: { visibility: 'none' },
-      paint: { 'fill-color': ['case', ['get', 'hl'], '#0e8a9e', '#8fd6ee'], 'fill-outline-color': '#0b72b5' } }, firstSymbol);
+      filter: ['==', ['get', 'b'], 0],
+      paint: { 'fill-color': ['case', ['any', ['get', 'hl'], ['==', ['get', 'c'], '#eefcfc']], '#0e8a9e', '#8fd6ee'], 'fill-outline-color': '#0b72b5' } }, firstSymbol);
+    map.setLight({ anchor: 'map', color: '#ffffff', intensity: 0.38, position: [1.4, 210, 38] });
+
+    // อาคารจริงจาก OpenStreetMap (ไฟล์ campus-buildings.json) ถ้าโหลดไม่ได้ ใช้ข้อมูลจากแผนที่ฐานแทน
+    fetch(MAP.BUILDINGS_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(geo => {
+      campus = [geo.campus.geometry];
+      map.getSource('campus').setData({ type: 'FeatureCollection', features: [geo.campus] });
+      map.getSource('campus-bld').setData({ type: 'FeatureCollection', features: geo.features });
+    }).catch(() => { map.on('idle', build); build(); });
 
     let lastKey = '';
     const build = () => {
@@ -722,7 +741,6 @@ async function initMap() {
       if (k === lastKey) return; lastKey = k;
       map.getSource('campus-bld').setData({ type: 'FeatureCollection', features: feats });
     };
-    map.on('idle', build); build();
   });
 
   // ปุ่มควบคุม
@@ -744,6 +762,14 @@ async function initMap() {
   map.on('mousedown', () => { if (rotating) { rotating = false; $('btnRotate').classList.remove('on'); } });
   map.on('touchstart', () => { if (rotating) { rotating = false; $('btnRotate').classList.remove('on'); } });
   $('btnHome').addEventListener('click', () => map && map.flyTo({ center: [CONFIG.LON, CONFIG.LAT], ...MAP.VIEW, pitch: is3D ? MAP.VIEW.pitch : 0, duration: 1600 }));
+  let sat = false;
+  $('btnSat').addEventListener('click', () => {
+    if (!mapReady || usingLeaflet) return;
+    sat = !sat; $('btnSat').classList.toggle('on', sat);
+    map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none');
+    map.setLayoutProperty('bld-2d', 'visibility', sat ? 'none' : 'visible');
+    map.setPaintProperty('campus-fill', 'fill-opacity', sat ? 0.08 : 0.35);
+  });
   $('btnPhuket').addEventListener('click', () => { if (!map) return; rotating = false; $('btnRotate').classList.remove('on'); map.fitBounds(MAP.PHUKET_BOUNDS, { padding: 20, pitch: 0, bearing: 0, duration: 1600 }); });
 }
 
