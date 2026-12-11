@@ -109,15 +109,69 @@ section.block.alt { background: #fff; }
 /* ---------- Now: map + values ---------- */
 .now-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: stretch; }
 @media (max-width: 900px) { .now-grid { grid-template-columns: 1fr; } #map { min-height: 320px; } }
-#map { width: 100%; height: 100%; min-height: 440px; border-radius: var(--radius); overflow: hidden; z-index: 0; }
+#map { width: 100%; height: 100%; min-height: 520px; border-radius: var(--radius); overflow: hidden; z-index: 0; }
 .mapcard { padding: 0; overflow: hidden; position: relative; }
 .mapbtns { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 24px); }
 .mapbtn { border: 1px solid #aee3ef; background: rgba(255,255,255,.94); color: #0a4f8f; font: 600 13px "Prompt", sans-serif; padding: 7px 12px; border-radius: 999px; cursor: pointer; box-shadow: 0 2px 8px rgba(6,43,71,.12); transition: transform .2s var(--ease), background .2s; }
 .mapbtn:hover { transform: translateY(-2px); background: #fff; }
 .mapbtn.on { background: linear-gradient(120deg, #0b72b5, #11a3a8); color: #fff; border-color: transparent; }
-.maplegend { position: absolute; left: 12px; top: 12px; z-index: 2; background: rgba(255,255,255,.94); border: 1px solid #aee3ef; border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--ink-2); line-height: 1.7; }
-.maplegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-@media (max-width: 640px) { .maplegend { display: none; } }
+.maplegend { position: absolute; left: 12px; top: 64px; z-index: 2; display: flex; flex-wrap: wrap; gap: 5px; max-width: min(330px, calc(100% - 80px)); transition: opacity .3s, transform .3s var(--ease); }
+.maplegend button { border: 1px solid #d5ebf2; background: rgba(255,255,255,.95); border-radius: 999px; padding: 3px 10px 3px 8px; font: 500 12px "Sarabun", sans-serif; color: var(--ink-2); cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s, background .2s; }
+.maplegend button:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(6,43,71,.12); }
+.maplegend button.on { background: #0a4f8f; color: #fff; border-color: transparent; }
+.maplegend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.mapsearch { position: absolute; left: 12px; top: 12px; z-index: 3; width: min(330px, calc(100% - 80px)); transition: opacity .3s, transform .3s var(--ease); }
+.mapsearch input { width: 100%; box-sizing: border-box; border: 1px solid #bfe6f1; border-radius: 14px; padding: 10px 14px 10px 38px; font: 15px "Sarabun", sans-serif; background: rgba(255,255,255,.97) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%230b72b5' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12.5 12.5 17 17'/%3E%3C/svg%3E") 12px 50% no-repeat; box-shadow: 0 4px 16px rgba(6,43,71,.12); outline: none; transition: box-shadow .2s, border-color .2s; }
+.mapsearch input:focus { border-color: #22a9d8; box-shadow: 0 0 0 4px rgba(34,169,216,.18), 0 4px 16px rgba(6,43,71,.12); }
+.sr-list { margin-top: 6px; background: #fff; border-radius: 14px; box-shadow: var(--shadow-lg); overflow: hidden auto; max-height: 300px; display: none; }
+.sr-list.show { display: block; animation: popIn .22s var(--ease); }
+.sr-item { display: flex; gap: 10px; align-items: center; padding: 8px 12px; cursor: pointer; transition: background .15s; }
+.sr-item:hover, .sr-item.act { background: #eefafd; }
+.sr-num { flex: none; min-width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font: 700 13px "Prompt", sans-serif; color: #fff; }
+.sr-item b { display: block; font: 600 14px "Sarabun", sans-serif; color: var(--ink); line-height: 1.3; }
+.sr-item small { color: var(--ink-2); font-size: 12px; }
+@keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+/* ป้ายเลขอาคาร */
+.blabel { display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,.96); border-radius: 999px; padding: 3px; gap: 0; font: 600 12px "Sarabun", sans-serif; color: #17324a; box-shadow: 0 2px 8px rgba(6,43,71,.22); cursor: pointer; white-space: nowrap; transform-origin: 50% 100%; animation: labIn .5s var(--ease) both; transition: transform .2s var(--ease), box-shadow .2s, background .2s; }
+.blabel .dot { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 10px "Prompt", sans-serif; }
+.blabel .nm { max-width: 0; overflow: hidden; text-overflow: ellipsis; transition: max-width .3s var(--ease); }
+.blabel:hover, .blabel.sel { transform: translateY(-3px) scale(1.06); box-shadow: 0 6px 16px rgba(6,43,71,.28); z-index: 5; }
+.blabel:hover .nm, .blabel.sel .nm, #map.znear .blabel .nm { max-width: 170px; padding: 0 7px 0 5px; }
+.blabel.sel { background: #0a4f8f; color: #fff; }
+.blabel.dim { opacity: .25; }
+#map.zfar .blabel { opacity: 0; pointer-events: none; }
+@keyframes labIn { from { opacity: 0; transform: translateY(8px) scale(.6); } to { opacity: 1; transform: none; } }
+/* กล่องชื่อเวลาชี้ */
+.btip { position: absolute; z-index: 6; pointer-events: none; background: rgba(10,35,58,.92); color: #fff; border-radius: 10px; padding: 7px 11px; font: 13px "Sarabun", sans-serif; line-height: 1.4; max-width: 260px; transform: translate(14px, 14px); opacity: 0; transition: opacity .15s; }
+.btip.show { opacity: 1; }
+.btip b { font-family: "Prompt", sans-serif; font-weight: 600; }
+.btip small { color: #b9e6f5; }
+/* การ์ดรายละเอียดอาคาร */
+.bpanel { position: absolute; left: 12px; top: 12px; bottom: 60px; z-index: 4; width: min(320px, calc(100% - 24px)); background: #fff; border-radius: 18px; box-shadow: var(--shadow-lg); overflow: hidden auto; transform: translateX(-110%); opacity: 0; transition: transform .45s var(--ease), opacity .3s; }
+.bpanel.show { transform: none; opacity: 1; }
+.mapcard.panel-open .mapsearch, .mapcard.panel-open .maplegend { opacity: 0; pointer-events: none; transform: translateX(-20px); }
+.bp-hero { position: relative; padding: 20px 18px 16px; color: #fff; }
+.bp-hero .big { font: 700 46px/1 "Prompt", sans-serif; opacity: .95; }
+.bp-hero .chip { display: inline-block; margin-top: 8px; background: rgba(255,255,255,.22); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+.bp-close { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255,255,255,.25); color: #fff; font-size: 18px; cursor: pointer; transition: transform .2s, background .2s; }
+.bp-close:hover { transform: rotate(90deg); background: rgba(255,255,255,.4); }
+.bp-body { padding: 16px 18px 18px; }
+.bp-body h3 { margin: 0; font: 600 19px/1.35 "Prompt", sans-serif; color: var(--ink); }
+.bp-body .en { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+.bp-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+.bp-facts div { background: #f3fbfd; border-radius: 12px; padding: 8px 10px; font-size: 12px; color: var(--ink-2); }
+.bp-facts b { display: block; font: 600 16px "Prompt", sans-serif; color: var(--ink); }
+.bp-station { background: linear-gradient(120deg, #e3f7fb, #f0fdf8); border: 1px solid #bfe9ef; border-radius: 14px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; }
+.bp-station b { color: #0b6f80; }
+.bp-actions { display: grid; gap: 8px; }
+.bp-actions a, .bp-actions button { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; padding: 10px; font: 600 14px "Prompt", sans-serif; text-decoration: none; cursor: pointer; border: 1px solid #bfe6f1; background: #fff; color: #0a4f8f; transition: transform .2s var(--ease), box-shadow .2s; }
+.bp-actions .primary { background: linear-gradient(120deg, #0b72b5, #11a3a8); color: #fff; border-color: transparent; }
+.bp-actions a:hover, .bp-actions button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(6,43,71,.15); }
+/* เต็มจอ */
+.mapcard:fullscreen, .mapcard.fs { border-radius: 0; }
+.mapcard:fullscreen #map, .mapcard.fs #map { height: 100vh; min-height: 100vh; border-radius: 0; }
+.mapcard.fs { position: fixed; inset: 0; z-index: 9999; }
+@media (max-width: 640px) { .maplegend { display: none; } .bpanel { top: auto; bottom: 56px; max-height: 62%; transform: translateY(115%); } .bpanel.show { transform: none; } }
 .maplibregl-popup-content { border-radius: 12px; font-family: "Sarabun", sans-serif; box-shadow: var(--shadow-lg); }
 .map-fallback { display: none; position: absolute; inset: 0; place-items: center; text-align: center; color: var(--ink-2); padding: 24px; background: var(--sky-50); }
 .pin { width: 22px; height: 22px; border-radius: 50%; background: var(--sky-700); border: 4px solid #fff; box-shadow: 0 0 0 4px rgba(19,143,194,.35), 0 2px 8px rgba(0,0,0,.3); animation: pinpulse 2.4s infinite; }
@@ -312,7 +366,7 @@ footer .disc { margin-top: 18px; font-size: 13px; opacity: .8; }
     <div class="sec-head">
       <div class="eyebrow">สภาพอากาศตอนนี้</div>
       <h2>สถานีตรวจวัดบนดาดฟ้า อาคาร 20</h2>
-      <p>แผนที่จังหวัดภูเก็ต อาคารในมหาวิทยาลัยแสดงเป็น 3D ลากเพื่อเลื่อน คลิกขวาค้างหรือใช้สองนิ้วเพื่อเอียงและหมุน กดที่หมุดเพื่อดูค่าล่าสุด ค่าด้านขวาคือข้อมูลดิบล่าสุดที่สถานีส่งมา</p>
+      <p>แผนที่จังหวัดภูเก็ต อาคารในมหาวิทยาลัยแสดงเป็น 3D ลากเพื่อเลื่อน คลิกขวาค้างหรือใช้สองนิ้วเพื่อเอียงและหมุน เอาเมาส์ชี้อาคารเพื่อดูชื่อ กดที่อาคารเพื่อดูรายละเอียด กดที่หมุดเพื่อดูค่าล่าสุด ค่าด้านขวาคือข้อมูลดิบล่าสุดที่สถานีส่งมา</p>
     </div>
     <div class="banner" id="bannerStation"></div>
     <div class="now-grid">
@@ -324,8 +378,12 @@ footer .disc { margin-top: 18px; font-size: 13px; opacity: .8; }
           <button class="mapbtn" id="btnHome" type="button">📍 มหาวิทยาลัย</button>
           <button class="mapbtn" id="btnPhuket" type="button">🗺️ ทั้งภูเก็ต</button>
           <button class="mapbtn" id="btnSat" type="button">🛰️ ภาพดาวเทียม</button>
+          <button class="mapbtn" id="btnFull" type="button">⛶ เต็มจอ</button>
         </div>
-        <div class="maplegend"><div><i style="background:#0e8a9e"></i>อาคาร 20 · 9 ชั้น (สถานี)</div><div><i style="background:#86cbe6"></i>อาคารในมหาวิทยาลัย (สูงตามจำนวนชั้น)</div><div><i style="background:#C3EEFA;border:1px dashed #22a9d8"></i>เขตมหาวิทยาลัย</div></div>
+        <div class="mapsearch"><input id="bldSearch" type="search" placeholder="ค้นหาอาคาร เช่น 20 หรือ เพชรภูมิภัฏ" autocomplete="off" aria-label="ค้นหาอาคาร"><div class="sr-list" id="bldList" role="listbox"></div></div>
+        <div class="maplegend" id="mapLegend"></div>
+        <aside class="bpanel" id="bPanel" aria-live="polite"></aside>
+        <div class="btip" id="bTip"></div>
         <div class="map-fallback" id="mapFallback">โหลดแผนที่ไม่ได้ ลองตรวจการเชื่อมต่ออินเทอร์เน็ต</div>
       </div>
       <div class="card values">
@@ -654,7 +712,7 @@ async function initMap() {
   const STATION = [CONFIG.LON, CONFIG.LAT];
   try {
     map = new maplibregl.Map({
-      container: 'map', style: MAP.STYLE, center: STATION, ...MAP.VIEW,
+      container: 'map', style: MAP.STYLE, center: STATION, zoom: 15, pitch: 25, bearing: 0,
       maxBounds: MAP.PHUKET_BOUNDS, minZoom: 9.5, maxZoom: 19, maxPitch: 70,
       attributionControl: { compact: true }, cooperativeGestures: matchMedia('(pointer: coarse)').matches
     });
@@ -683,7 +741,7 @@ async function initMap() {
       paint: { 'fill-color': '#e4f1f5', 'fill-outline-color': '#bcd8e2' } }, firstSymbol);
     // เขตมหาวิทยาลัย + อาคาร 3D
     map.addSource('campus', { type: 'geojson', data: EMPTY });
-    map.addSource('campus-bld', { type: 'geojson', data: EMPTY });
+    map.addSource('campus-bld', { type: 'geojson', data: EMPTY, attribution: 'ชื่อ/เลขอาคาร: <a href="https://map.pkru.ac.th/" target="_blank">PKRU Smart Campus Map</a>' });
     map.addLayer({ id: 'campus-fill', type: 'fill', source: 'campus', paint: { 'fill-color': '#C3EEFA', 'fill-opacity': 0.35 } }, firstSymbol);
     map.addLayer({ id: 'campus-line', type: 'line', source: 'campus', paint: { 'line-color': '#22a9d8', 'line-width': 2, 'line-dasharray': [2, 1.5] } }, firstSymbol);
     // ภาพดาวเทียม (ซ่อนไว้ก่อน กดปุ่มเพื่อแสดง)
@@ -693,15 +751,19 @@ async function initMap() {
     map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } }, firstLine || firstSymbol);
     map.addLayer({ id: 'campus-3d', type: 'fill-extrusion', source: 'campus-bld',
       paint: {
-        'fill-extrusion-color': ['coalesce', ['get', 'c'], ['case', ['get', 'hl'], '#0e8a9e', '#8fd6ee']],
+        'fill-extrusion-color': ['coalesce', ['get', 'c'], '#8fd6ee'],
         'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.6, ['get', 'h']],
         'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.6, ['get', 'b']],
         'fill-extrusion-opacity': 1,
         'fill-extrusion-vertical-gradient': true
       } });
     map.addLayer({ id: 'campus-2d', type: 'fill', source: 'campus-bld', layout: { visibility: 'none' },
-      filter: ['==', ['get', 'b'], 0],
-      paint: { 'fill-color': ['case', ['any', ['get', 'hl'], ['==', ['get', 'c'], '#eefcfc']], '#0e8a9e', '#8fd6ee'], 'fill-outline-color': '#0b72b5' } }, firstSymbol);
+      filter: ['any', ['all', ['==', ['get', 'k'], 'glass'], ['<', ['get', 'b'], 2]], ['all', ['==', ['get', 'k'], 'field'], ['==', ['get', 'b'], 0]], ['!', ['has', 'k']]],
+      paint: { 'fill-color': ['coalesce', ['get', 'c'], '#8fd6ee'], 'fill-outline-color': '#ffffff' } }, firstSymbol);
+    // ต้นไม้ (สร้างจากพื้นที่สีเขียวในแผนที่)
+    map.addSource('trees', { type: 'geojson', data: EMPTY });
+    map.addLayer({ id: 'trees', type: 'fill-extrusion', source: 'trees', minzoom: 15,
+      paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
     map.setLight({ anchor: 'map', color: '#ffffff', intensity: 0.38, position: [1.4, 210, 38] });
 
     // อาคารจริงจาก OpenStreetMap (ไฟล์ campus-buildings.json) ถ้าโหลดไม่ได้ ใช้ข้อมูลจากแผนที่ฐานแทน
@@ -709,6 +771,7 @@ async function initMap() {
       campus = [geo.campus.geometry];
       map.getSource('campus').setData({ type: 'FeatureCollection', features: [geo.campus] });
       map.getSource('campus-bld').setData({ type: 'FeatureCollection', features: geo.features });
+      setupBuildings(geo);
     }).catch(() => { map.on('idle', build); build(); });
 
     let lastKey = '';
@@ -750,6 +813,8 @@ async function initMap() {
     if (!mapReady) return;
     map.setLayoutProperty('campus-3d', 'visibility', is3D ? 'visible' : 'none');
     map.setLayoutProperty('campus-2d', 'visibility', is3D ? 'none' : 'visible');
+    map.setLayoutProperty('trees', 'visibility', is3D ? 'visible' : 'none');
+    hovPid = null; paintBuildings();
     map.easeTo({ pitch: is3D ? MAP.VIEW.pitch : 0, bearing: is3D ? MAP.VIEW.bearing : 0, duration: 900 });
   });
   const spin = () => { if (!rotating) return; map.rotateTo((map.getBearing() + 12) % 360, { duration: 1000, easing: t => t }); };
@@ -770,7 +835,235 @@ async function initMap() {
     map.setLayoutProperty('bld-2d', 'visibility', sat ? 'none' : 'visible');
     map.setPaintProperty('campus-fill', 'fill-opacity', sat ? 0.08 : 0.35);
   });
+  $('btnFull').addEventListener('click', toggleFull);
+  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('btnFull').classList.toggle('on', on); $('btnFull').textContent = on ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ'; setTimeout(() => map && map.resize(), 120); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (document.querySelector('.mapcard.fs')) toggleFull(); else closePanel(); } });
+  // บินเข้าหามหาวิทยาลัยตอนเลื่อนมาถึงแผนที่ครั้งแรก
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); introFly(); } }, { threshold: 0.45 });
+  io.observe(document.querySelector('.mapcard'));
   $('btnPhuket').addEventListener('click', () => { if (!map) return; rotating = false; $('btnRotate').classList.remove('on'); map.fitBounds(MAP.PHUKET_BOUNDS, { padding: 20, pitch: 0, bearing: 0, duration: 1600 }); });
+}
+
+
+/* ===================== อาคาร: ป้ายชื่อ ชี้เพื่อดูชื่อ กดเพื่อดูรายละเอียด ===================== */
+let treesPlanted = false, CAMPUS_FEATS = [];
+let BINFO = {}, BCATS = {}, hovPid = null, selPid = null, catFilter = null, labels = {}, introDone = false;
+const CAT_ORDER = ['a', 'o', 'd', 's', 'p', 'l'];
+function catColor(c) { return (BCATS[c] && BCATS[c].color) || '#8796a6'; }
+function catName(c) { return (BCATS[c] && BCATS[c].name) || 'อาคาร'; }
+function shortName(i) {
+  let n = i.nm || 'อาคาร'; if (i.n) n = n.replace(new RegExp('^อาคาร\\s*' + i.n + '\\s*'), '').replace(/^อาคาร/, '') || ('อาคาร ' + i.n);
+  return n.trim();
+}
+function fullName(i) { return i.n && !new RegExp('^อาคาร\\s*' + i.n + '(\\s|$)').test(i.nm || '') ? `อาคาร ${i.n} ${shortName(i)}` : (i.nm || 'อาคารไม่ทราบชื่อ'); }
+function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function paintBuildings() {
+  if (!map || !map.getLayer('campus-3d')) return;
+  const hot = (glass, wall, roof) => ['match', ['get', 'k'], 'glass', glass, 'wall', wall, 'roof', roof, ['get', 'c']];
+  let base = ['get', 'c'];
+  if (catFilter) {
+    const pids = Object.keys(BINFO).filter(p => BINFO[p].cat === catFilter || (catFilter === 'a' && BINFO[p].cat === 'st'));
+    base = pids.length ? ['match', ['get', 'p'], pids, ['get', 'c'], '#e3e9ec'] : '#e3e9ec';
+  }
+  const expr = ['case',
+    ['==', ['get', 'p'], selPid || '_'], hot('#ff8a3d', '#fff1e0', '#ff9b52'),
+    ['==', ['get', 'p'], hovPid || '_'], hot('#ffb547', '#fff8e6', '#ffc76b'),
+    base];
+  map.setPaintProperty('campus-3d', 'fill-extrusion-color', expr);
+  map.setPaintProperty('campus-2d', 'fill-color', ['case', ['==', ['get', 'p'], selPid || '_'], '#ff8a3d', ['==', ['get', 'p'], hovPid || '_'], '#ffb547', base]);
+  Object.entries(labels).forEach(([p, el]) => {
+    el.classList.toggle('sel', p === selPid);
+    el.classList.toggle('dim', !!catFilter && BINFO[p].cat !== catFilter && !(catFilter === 'a' && BINFO[p].cat === 'st'));
+  });
+}
+
+function setupBuildings(geo) {
+  CAMPUS_FEATS = geo.features || [];
+  BINFO = geo.info || {}; BCATS = (geo.meta && geo.meta.cats) || {};
+  // คำอธิบายสี (กดเพื่อกรองประเภท)
+  const lg = $('mapLegend'); lg.textContent = '';
+  CAT_ORDER.forEach(c => {
+    if (!Object.values(BINFO).some(i => i.cat === c)) return;
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `<i style="background:${catColor(c)}"></i>${escapeHTML(catName(c))}`;
+    b.onclick = () => { catFilter = catFilter === c ? null : c; [...lg.children].forEach(x => x.classList.toggle('on', x === b && !!catFilter)); paintBuildings(); };
+    lg.appendChild(b);
+  });
+  const st = document.createElement('button'); st.type = 'button';
+  st.innerHTML = `<i style="background:${catColor('st')}"></i>อาคาร 20 (สถานี)`; st.onclick = () => selectBuilding('B20');
+  lg.appendChild(st);
+
+  // ป้ายเลขอาคาร (เฉพาะอาคารที่มีเลข/ชื่อจากระบบมหาวิทยาลัย)
+  let k = 0;
+  Object.entries(BINFO).forEach(([pid, i]) => {
+    if (!i.n && !/^[A-Z]/.test(pid)) return;
+    const el = document.createElement('div'); el.className = 'blabel';
+    el.style.animationDelay = (0.6 + (k++) * 0.025) + 's';
+    el.innerHTML = `<span class="dot" style="background:${catColor(i.cat)}">${escapeHTML(i.n || '•')}</span><span class="nm">${escapeHTML(shortName(i))}</span>`;
+    el.title = fullName(i);
+    el.addEventListener('click', e => { e.stopPropagation(); selectBuilding(pid); });
+    el.addEventListener('mouseenter', () => { hovPid = pid; paintBuildings(); });
+    el.addEventListener('mouseleave', () => { hovPid = null; paintBuildings(); });
+    labels[pid] = el;
+    const wrap = document.createElement('div'); wrap.className = 'blwrap'; wrap.appendChild(el);
+    wrap.addEventListener('mouseenter', () => { wrap.style.zIndex = 5; }); wrap.addEventListener('mouseleave', () => { wrap.style.zIndex = ''; });
+    new maplibregl.Marker({ element: wrap, anchor: 'bottom', offset: [0, -4] }).setLngLat(i.c).addTo(map);
+  });
+  const zcls = () => { const z = map.getZoom(); $('map').classList.toggle('zfar', z < 15.6); $('map').classList.toggle('znear', z >= 17.6); };
+  map.on('zoom', zcls); zcls();
+
+  // ชี้เมาส์ -> ไฮไลต์ + ชื่ออาคาร
+  const tip = $('bTip'), card = document.querySelector('.mapcard');
+  const onMove = e => {
+    const f = map.queryRenderedFeatures(e.point, { layers: [is3D ? 'campus-3d' : 'campus-2d'] })[0];
+    const pid = f && f.properties.p;
+    map.getCanvas().style.cursor = pid ? 'pointer' : '';
+    if (pid !== hovPid) { hovPid = pid || null; paintBuildings(); }
+    if (pid && BINFO[pid]) {
+      const i = BINFO[pid];
+      tip.innerHTML = `<b>${escapeHTML(fullName(i))}</b><br><small>${escapeHTML(i.cat === 'st' ? 'คณะวิทยาศาสตร์และเทคโนโลยี · สถานีตรวจวัดอากาศ' : (i.fac || catName(i.cat)))}${i.fl ? ' · ' + i.fl + ' ชั้น' : ''}</small><br><small>กดเพื่อดูรายละเอียด</small>`;
+      tip.style.left = e.point.x + 'px'; tip.style.top = e.point.y + 'px'; tip.classList.add('show');
+    } else tip.classList.remove('show');
+  };
+  map.on('mousemove', onMove);
+  map.getCanvas().addEventListener('mouseleave', () => { tip.classList.remove('show'); hovPid = null; paintBuildings(); });
+  map.on('click', e => {
+    const f = map.queryRenderedFeatures(e.point, { layers: [is3D ? 'campus-3d' : 'campus-2d'] })[0];
+    if (f && f.properties.p && BINFO[f.properties.p]) selectBuilding(f.properties.p); 
+  });
+
+  // ค้นหา
+  const inp = $('bldSearch'), list = $('bldList');
+  const render = () => {
+    const q = inp.value.trim().toLowerCase(); list.textContent = '';
+    if (!q) { list.classList.remove('show'); return; }
+    const hits = Object.entries(BINFO).filter(([p, i]) => (i.n && (i.n === q || i.n.startsWith(q))) || [i.nm, i.en, i.fac].some(t => t && t.toLowerCase().includes(q)))
+      .sort((a, b) => ((a[1].n === q) ? -1 : 0) - ((b[1].n === q) ? -1 : 0)).slice(0, 8);
+    if (!hits.length) { list.innerHTML = '<div class="sr-item"><small>ไม่พบอาคารที่ค้นหา</small></div>'; list.classList.add('show'); return; }
+    hits.forEach(([p, i], idx) => {
+      const it = document.createElement('div'); it.className = 'sr-item' + (idx === 0 ? ' act' : ''); it.setAttribute('role', 'option');
+      it.innerHTML = `<span class="sr-num" style="background:${catColor(i.cat)}">${escapeHTML(i.n || '•')}</span><span><b>${escapeHTML(shortName(i))}</b><small>${escapeHTML(i.fac || catName(i.cat))}</small></span>`;
+      it.onclick = () => { selectBuilding(p); inp.value = ''; list.classList.remove('show'); inp.blur(); };
+      list.appendChild(it);
+    });
+    list.classList.add('show');
+  };
+  inp.addEventListener('input', render);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = list.querySelector('.sr-item.act'); if (f && f.onclick) f.onclick(); } });
+  document.addEventListener('click', e => { if (!e.target.closest('.mapsearch')) list.classList.remove('show'); });
+
+  map.once('idle', plantTrees);
+  paintBuildings();
+}
+
+function selectBuilding(pid, fly = true) {
+  const i = BINFO[pid]; if (!i || !map) return;
+  selPid = pid; paintBuildings();
+  const col = catColor(i.cat), p = $('bPanel');
+  const isSt = pid === 'B20';
+  let stationHTML = '';
+  if (isSt) {
+    const r = station && station.rows && station.rows[station.rows.length - 1];
+    stationHTML = `<div class="bp-station">📡 <b>สถานีตรวจวัดอากาศ</b> ติดตั้งบนดาดฟ้าอาคารนี้${r ? `<br>ล่าสุด ${r.temp.toFixed(1)} °C · ความชื้น ${Math.round(r.hum)}% · แสง ${Math.round(r.lux).toLocaleString()} lux${station.demo ? ' (ตัวอย่าง)' : ''}` : ''}</div>`;
+  }
+  const [lon, lat] = i.c;
+  p.innerHTML = `
+    <div class="bp-hero" style="background:linear-gradient(135deg, ${col}, ${isSt ? '#11a3a8' : col + 'cc'})">
+      <button class="bp-close" type="button" aria-label="ปิด">✕</button>
+      <div class="big">${escapeHTML(i.n || '•')}</div>
+      <span class="chip">${escapeHTML(isSt ? 'อาคารเรียน/คณะ · สถานี' : catName(i.cat))}</span>
+    </div>
+    <div class="bp-body">
+      <h3>${escapeHTML(fullName(i))}</h3>
+      ${i.en ? `<div class="en">${escapeHTML(i.en)}</div>` : ''}
+      ${i.fac ? `<div class="en">${escapeHTML(i.fac)}</div>` : ''}
+      <div class="bp-facts">
+        <div>จำนวนชั้น<b>${i.fl ? i.fl + ' ชั้น' : '–'}</b></div>
+        <div>ความสูงประมาณ<b>${i.hm ? i.hm + ' ม.' : (i.fl ? Math.round(i.fl * 3.6) + ' ม.' : '–')}</b></div>
+        ${i.hrs ? `<div style="grid-column:1/-1">เวลาเปิด<b>${escapeHTML(i.hrs)}</b></div>` : ''}
+      </div>
+      ${stationHTML}
+      <div class="bp-actions">
+        <button class="primary" type="button" data-a="zoom">🔍 ซูมดูอาคารใกล้ๆ</button>
+        <button type="button" data-a="full">⛶ ดูแผนที่เต็มจอ</button>
+        <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener">📍 เปิดใน Google Maps ↗</a>
+      </div>
+    </div>`;
+  p.querySelector('.bp-close').onclick = closePanel;
+  p.querySelector('[data-a="zoom"]').onclick = () => flyToBuilding(pid, 18.4);
+  p.querySelector('[data-a="full"]').onclick = () => { if (!isFull()) toggleFull(); setTimeout(() => flyToBuilding(pid, 17.8), 250); };
+  p.classList.add('show'); document.querySelector('.mapcard').classList.add('panel-open');
+  if (fly) flyToBuilding(pid, Math.max(map.getZoom(), 17.4));
+}
+function flyToBuilding(pid, zoom) {
+  const i = BINFO[pid]; if (!i) return;
+  rotating = false; $('btnRotate').classList.remove('on');
+  const wide = $('map').clientWidth > 640;
+  map.flyTo({ center: i.c, zoom, pitch: is3D ? 60 : 0, bearing: is3D ? map.getBearing() + 25 : 0, duration: 1800, essential: true,
+    offset: wide ? [150, 0] : [0, -80] });
+}
+function closePanel() {
+  $('bPanel').classList.remove('show'); document.querySelector('.mapcard').classList.remove('panel-open');
+  selPid = null; paintBuildings();
+}
+function isFull() { return !!document.fullscreenElement || !!document.querySelector('.mapcard.fs'); }
+function toggleFull() {
+  const card = document.querySelector('.mapcard');
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  if (card.classList.contains('fs')) { card.classList.remove('fs'); document.body.style.overflow = ''; $('btnFull').classList.remove('on'); $('btnFull').textContent = '⛶ เต็มจอ'; setTimeout(() => map.resize(), 60); return; }
+  if (card.requestFullscreen) card.requestFullscreen().catch(() => fakeFull(card)); else fakeFull(card);
+}
+function fakeFull(card) { card.classList.add('fs'); document.body.style.overflow = 'hidden'; $('btnFull').classList.add('on'); $('btnFull').textContent = '✕ ออกจากเต็มจอ'; setTimeout(() => map.resize(), 60); }
+function introFly() {
+  if (!map || introDone) return; introDone = true;
+  const go = () => map.flyTo({ center: [CONFIG.LON, CONFIG.LAT], ...MAP.VIEW, duration: 3600, curve: 1.2, essential: true });
+  if (mapReady) go(); else map.once('load', () => setTimeout(go, 300));
+}
+
+/* ต้นไม้: สุ่มแบบคงที่ในพื้นที่สีเขียว (สนามหญ้า สวน ป่า) ภายในมหาวิทยาลัย ไม่ทับอาคาร/น้ำ */
+function plantTrees() {
+  if (!map || !campus || treesPlanted) return; treesPlanted = true;
+  const style = map.getStyle();
+  const vec = Object.keys(style.sources).find(k => style.sources[k].type === 'vector');
+  const greens = [], waters = [];
+  ['landcover', 'park', 'landuse'].forEach(sl => {
+    try { map.querySourceFeatures(vec, { sourceLayer: sl }).forEach(f => {
+      const c = f.properties.class || '';
+      if (/grass|wood|forest|park|garden|meadow|farmland|scrub|cemetery|pitch/.test(c) || sl === 'park') greens.push(f.geometry);
+    }); } catch (e) {}
+  });
+  try { map.querySourceFeatures(vec, { sourceLayer: 'water' }).forEach(f => waters.push(f.geometry)); } catch (e) {}
+  const bb = g => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; outerRings(g).forEach(r => r.forEach(q => { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); })); return [a, b, c, d]; };
+  const G = greens.map(g => ({ g, b: bb(g) })), W = waters.map(g => ({ g, b: bb(g) }));
+  const inAny = (p, arr) => arr.some(o => p[0] >= o.b[0] && p[0] <= o.b[1] && p[1] >= o.b[2] && p[1] <= o.b[3] && ptInGeom(p, o.g));
+  const FB = CAMPUS_FEATS.filter(f => f.properties.b === 0).map(f => bb(f.geometry));
+  const ring = campus[0].type === 'Polygon' ? campus[0].coordinates[0] : campus[0].coordinates[0][0];
+  const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const STEP = 0.00011; // ~12 ม.
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const dx = 4 / 110000;
+  const nearBld = p => FB.some(([a, b, c, d]) => p[0] > a - dx && p[0] < b + dx && p[1] > c - dx && p[1] < d + dx);
+  const edgeDist = p => { let best = 1e9; for (let i = 0; i < ring.length - 1; i++) { const [ax, ay] = ring[i], [bx, by] = ring[i + 1]; const vx = bx - ax, vy = by - ay; const t = Math.max(0, Math.min(1, ((p[0] - ax) * vx + (p[1] - ay) * vy) / (vx * vx + vy * vy || 1))); best = Math.min(best, Math.hypot(p[0] - ax - t * vx, p[1] - ay - t * vy)); } return best * 110000; };
+  const feats = []; const oct = (c, r) => { const pts = []; for (let k = 0; k <= 8; k++) { const a = k / 8 * 2 * Math.PI + 0.39; pts.push([c[0] + r * Math.cos(a) / 109300, c[1] + r * Math.sin(a) / 110540]); } return { type: 'Polygon', coordinates: [pts] }; };
+  const GREENS = ['#5fb36b', '#4fa560', '#6cc07a', '#3f9a55', '#7ac77f'];
+  for (let x = x0; x < x1; x += STEP) for (let y = y0; y < y1; y += STEP) {
+    const p = [x + (rnd() - .5) * STEP * .8, y + (rnd() - .5) * STEP * .8];
+    if (!ptInRing(p, ring)) continue;
+    const inGreen = inAny(p, G);
+    const onEdge = edgeDist(p) < 14;
+    if (!inGreen && !onEdge) continue;
+    if (!inGreen && rnd() < .45) continue;
+    if (inAny(p, W)) continue;
+    if (nearBld(p)) continue;
+    if (feats.length > 2400) break;
+    const s = 0.8 + rnd() * 0.6, col = GREENS[Math.floor(rnd() * GREENS.length)];
+    feats.push({ type: 'Feature', properties: { b: 0, h: 2.2 * s, c: '#8a6a4a' }, geometry: oct(p, 0.35) });
+    feats.push({ type: 'Feature', properties: { b: 2.0 * s, h: 4.6 * s, c: col }, geometry: oct(p, 2.4 * s) });
+    feats.push({ type: 'Feature', properties: { b: 4.6 * s, h: 6.4 * s, c: col }, geometry: oct(p, 1.5 * s) });
+  }
+  map.getSource('trees').setData({ type: 'FeatureCollection', features: feats });
 }
 
 /* ======================= ข้อมูลสถานี (ThingSpeak) ======================= */
